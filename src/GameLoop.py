@@ -28,8 +28,6 @@ class Game():
         Contains the name of the associated character at [0] and the prompt line at [1].
     maze : list[list[int]]
         The current maze preset's section the player is on.
-    audio_event : threading.Event
-        A flag to switch between text and audio input/output.
     _gameHandler : GameHandler
         An instance of the GameHandler class that manages game logic and state.
     player : Player
@@ -38,6 +36,8 @@ class Game():
         An instance of the ApiClientCreator class to create a access point to OpenAI's API.
     _commandHandler : Command
         An instance of the Command class to handle user commands.
+    _maze_window_queue : multiprocessing.Queue
+        A queue to exchange data between pygame windows on different processes.
     _idleTimer : threading.Timer
         A timer for switching idle frames.
     _audio_is_ready_event : threading.Event
@@ -91,7 +91,7 @@ class Game():
     """
     
     
-    def __init__(self):
+    def __init__(self, game_data_queue : queue):
         ###################################################################################################
         #The ChatGPT_Controller expects the json file to be in the same directory as ChatGPT_Controller.py
         #and it musst contain a key-value-pair where the key is called: "api_key"
@@ -106,7 +106,6 @@ class Game():
         self.maze = self._gameHandler.get_game_stats()[0]
         # and a timer for switching idle frames
         self._idleTimer = threading.Timer(self.maze[3], self.__switch_idle_frame)
-        self.player = Player(self.maze[1])
         
         self._apiClient = ApiClientCreator.get_client(file_name=_CONFIG_FILE_NAME)
         self.chatgpt = ChatGPT(self._apiClient)
@@ -114,6 +113,10 @@ class Game():
         # Print welcome message by initializing CommandHandler
         self._commandHandler = Command(self)
         
+        self.player = Player(self.maze[1])
+        self._maze_window_queue = game_data_queue
+        self._maze_window_queue.put((self.player, self.maze, 17, self.chat_window.is_quit))
+
         self.__choose_difficulty()
         # Print start message
         self._commandHandler.execute("__/start")
@@ -189,7 +192,7 @@ class Game():
         self._chatGPT_thread.join()
         self.chat_window.close()
 
-        self.screen.quit_game()
+        self._maze_window_queue.put((self.player, self.maze, self._gameStats[1][1], self.chat_window.is_quit))
 
 
     def __move_until_wall(self, mVector: list[int]):
@@ -234,7 +237,10 @@ class Game():
                 break
             
             self.player.move(mVector)
-            self.screen.update_screen(self.maze, self.player, self._gameStats[1][1])
+            # * The maze and player are displayed on separate Process
+            # * bcs of pygame for now :)
+            self._maze_window_queue.put((self.player, self.maze, self._gameStats[1][1], self.chat_window.is_quit))
+
             time.sleep(0.3)
         
         # Stock player position (in non-rotated maze)
@@ -348,8 +354,6 @@ class Game():
         
         self.__clear_queues()
         self.__restart_chatGPT_thread()
-
-    
     def restart(self):
         """
         Lets the user retry the current maze with the current prompt.
@@ -518,6 +522,8 @@ class Game():
         """
         self._gameStats = self._gameHandler.get_game_stats()      #[[(active)maze], [debuffDuration, renderDistance, rotationCounter]]
         self.maze = self._gameStats[0]
+
+        self._maze_window_queue.put((self.player, self.maze, self._gameStats[1][1], self.chat_window.is_quit))
 
 
     def __clear_queues(self):
