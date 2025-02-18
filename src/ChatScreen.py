@@ -1,0 +1,314 @@
+from Colors import Colors
+from Screen import Screen
+import pygame
+import textwrap
+import time
+
+class ChatScreen(Screen):
+
+    INPUT_CURSOR = '_'
+    BACKSPACE_CURSOR = '< Weg damit!'
+
+    DEFAULT_CHAT_COLOR = Colors.WHITE.value
+    
+    FONT_SIZE = 20
+    # Maximal amount of chat's messages
+    MAX_CHAT_LEN = 10
+    # Maximal amount of chars in a single line
+    MAX_MESSAGE_LEN = 45
+
+    def __init__(self, monitor_number : int = 0):
+        # Initializing pygame
+        super().__init__(caption= 'Chat_Leap: Chat',
+                         monitor_number= monitor_number)
+        self._res_x = self._window.get_width()
+        self._res_y = self._window.get_height()
+        self._base_font = pygame.font.SysFont('monospace821',
+                                              self.FONT_SIZE)
+
+        # The width of a single char
+        self.CHAR_WIDTH = self._base_font.size('A')[0]
+        # The height of message/text boxes
+        self.TEXTBOX_HEIGHT = self._base_font.size('A')[1]
+        
+        # A rect for user's input
+        self._reset_input_rect_size()
+
+        # A list[str] of all messages in form "author: message"
+        self.chat = []
+        # A str placeholder for user's input
+        self.user_text = self.INPUT_CURSOR
+        # and entered text
+        self.return_text = ''
+
+        # A flag to trigger chars' removal
+        self._on_backspace = False
+        # And additional timeout for a single backspace tip
+        self._backspace_timeout = 0.045
+        # A flag to trigger user's audio recording
+        self.is_record_pressed = False
+
+    #region Chat Moderation
+
+    def add_message(self, message_text : str, author : str = 'None'):
+        """
+        Adds a message to the chat's history.
+        If maximum amount of messages is reached,
+        the latest one will be removed
+
+        Args:
+            message_text (str): The message to add.
+            author (str, optional): The author of the message.
+            (None by default).
+        """
+
+        # Removing the oldest message, if capacity's been exceeded
+        if (len(self.chat) >= self.MAX_CHAT_LEN):
+            self.chat.pop(0)
+
+        # Attaching author to the message text
+        full_message = author + ': ' + message_text
+        # and adding the message to the chat history
+        self.chat.append(full_message)
+    def clear_chat(self):
+        self.chat.clear()
+
+    #endregion
+    #region Input Processing
+
+    def _process_pressed_button(self):
+        if (len(pygame.event.get(pygame.QUIT)) != 0):
+            self.is_quit = True
+            return
+
+        is_focused = pygame.key.get_focused()
+        if (not is_focused):
+            return
+
+        # Processing pressed buttons        
+        key_down_events = pygame.event.get(pygame.KEYDOWN)
+        for pressed_button in key_down_events:
+            key = pressed_button.key
+
+            if pressed_button.mod and key == pygame.KMOD_LCTRL and key== pygame.K_SPACE:
+                self.is_record_pressed = True
+                continue
+            if (key == pygame.K_RETURN):
+                self._save_user_input()
+                continue
+            if (key == pygame.K_BACKSPACE):
+                self._on_backspace = True
+                continue
+
+            self._add_input_char(pressed_button.unicode)
+            
+        # Processing released buttons
+        key_up_events = pygame.event.get(pygame.KEYUP)
+        for released_button in key_up_events:
+            key = released_button.key
+
+            if (key == pygame.K_BACKSPACE):
+                self._on_backspace = False
+                # Resetting first backspace timeout
+                self._backspace_timeout = 0.045
+                # Swapping backspace cursor with input's one
+                self.user_text = self.user_text[:-len(self.BACKSPACE_CURSOR)] + self.INPUT_CURSOR
+                continue
+
+        # Removing a char, if backspace is pressed
+        if (self._on_backspace):
+            self._remove_input_char()
+            time.sleep(0.09 + self._backspace_timeout)
+            self._backspace_timeout = 0
+
+    def _add_input_char(self, char : str):
+        # Replacing the cursor with the char
+        # and adding it to the end again
+        self.user_text = self.user_text[:-len(self.INPUT_CURSOR)] + char + self.INPUT_CURSOR
+    def _remove_input_char(self):
+        # Default removal cursor (just for fun :))
+        cursor = self.BACKSPACE_CURSOR
+        # Switching to input cursor in case user just started holding backspace 
+        if (self.user_text[-len(self.INPUT_CURSOR):] == self.INPUT_CURSOR):
+            cursor = self.INPUT_CURSOR
+        
+        self.user_text = self.user_text[:-len(cursor) - 1] + self.BACKSPACE_CURSOR
+
+    def _save_user_input(self):
+        # Removing the cursor and
+        # saving user's input w/o trimming spaces
+        self.user_text = self.user_text.strip()
+        self.return_text = self.user_text[:-len(self.INPUT_CURSOR)]
+        
+        # And resetting the placeholder
+        self.user_text = self.INPUT_CURSOR
+    def get_user_input(self):
+        text = self.return_text
+        self.return_text = ""
+
+        return text
+
+    #endregion
+    #region Drawing
+
+    def update(self):
+        """
+        Redraws the whole chat window with updated chat's history
+        and user's input.
+        """
+
+        self._window.fill(Colors.BLACK.value)
+
+        self._process_pressed_button()
+        self._draw_input_box()
+
+        self._draw_chat_history()
+
+        pygame.display.flip()
+
+    def _draw_input_box(self):
+        """
+        Shows a rectangle for user's text input.
+        """
+
+        # Resetting input box's size in order
+        # to calculate it's new height right
+        self._reset_input_rect_size()
+
+        # Splitting user's input into lines and
+        input_lines = textwrap.wrap(self.user_text, self.MAX_MESSAGE_LEN)
+        # expanding input box vertically depending on amount of lines
+        # Note: the first line doesn't cause any stretching
+        input_rect_stretch = 0
+        if (len(input_lines) > 1):
+            input_rect_stretch = (len(input_lines) - 1) * self.TEXTBOX_HEIGHT
+        self._input_rect.y -= input_rect_stretch
+        self._input_rect.height += input_rect_stretch
+
+        # Drawing input rect
+        pygame.draw.rect(self._window,
+                         Colors.WHITE.value,
+                         self._input_rect,
+                         2)
+        
+        # Showing the input rect's title
+        input_title_pos = (self._input_rect.x,
+                           self._input_rect.y - self.TEXTBOX_HEIGHT)
+        self._draw_text_line('Enter a message:',
+                             input_title_pos,
+                             self.DEFAULT_CHAT_COLOR)
+
+        # Drawing user's input
+        input_lines_count = 0
+        for line in input_lines:
+            # Calculating line's position
+            line_pos = (self._input_rect.x + self.CHAR_WIDTH,
+                        self._input_rect.y
+                        # Slightly shifting the lines down
+                        # by the part of initial input's rect
+                        + self.TEXTBOX_HEIGHT / 4
+                        # and by the amount of displayed lines
+                        + input_lines_count * self.TEXTBOX_HEIGHT)
+            # and drawing it
+            self._draw_text_line(line, line_pos, self.DEFAULT_CHAT_COLOR)
+
+            input_lines_count += 1
+    
+    def _draw_chat_history(self):
+        """
+        Shows all cached messages with their authors.
+        """
+
+        # Calculating chat's position depending on the amount of messages
+        # Note: the chat is located right above the input box
+        chat_horizontal_offset = round(self._res_x / 2
+                                       - self._input_rect.width / 2)
+        chat_vertical_offset = round(self._input_rect.y
+                                     - 2 * self.TEXTBOX_HEIGHT)
+
+        # Splitting messages and shifting chat
+        chat_lines = []
+        for message in self.chat:
+            # Splitting message's content
+            message_components = message.split(': ', 1)
+            author = message_components[0]
+            message_text = message_components[1]
+            
+            # Splitting each message's text into parts of pre-defined length
+            lines = textwrap.wrap(message_text, self.MAX_MESSAGE_LEN)
+            # Shifting chat rect to the top by the amount of gotten lines
+            chat_vertical_offset -= len(lines) * self.TEXTBOX_HEIGHT
+            # and saving the lines
+            chat_lines.append((author, lines))
+
+        # Drawing each message with it's author
+        chat_lines_count = 0
+        for lines_tuple in chat_lines:
+            # Splitting message's content again -_-
+            author = lines_tuple[0]
+            lines = lines_tuple[1]
+            # Choosing text's color based on specified author
+            color = self.PERSONALITY_COLORS.get(author,
+                                                self.DEFAULT_CHAT_COLOR)
+            # Drawing lines
+            for line_number in range(len(lines)):
+                chat_lines_count += 1
+
+                line = lines[line_number]
+
+                # Shifting all lines except the first one and
+                # those w/o author to the right
+                # for the author's length
+                line_horizontal_offset = self._base_font.size(author + ': ')[0]
+                if (author == 'None' or line_number != 0):
+                    line_horizontal_offset = 0
+                elif (line_number == 0):
+                    line = author + ': ' + line
+
+                # Calculating line's position
+                line_pos = (chat_horizontal_offset
+                            - line_horizontal_offset,
+                            chat_vertical_offset
+                            + chat_lines_count * self.TEXTBOX_HEIGHT)
+                # and drawing it
+                self._draw_text_line(line, line_pos, color)        
+
+    def _draw_text_line(self, line : str,
+                        text_pos : tuple[int],
+                        color : tuple = DEFAULT_CHAT_COLOR):
+        """
+        Shows given text at the given position on the window.
+
+        Args:
+            line (str): The text to show.
+            text_pos (tuple[int]): The coordinates to place the text at.
+            color (tuple): The color of the text.
+            (DEFAULT_CHAT_COLOR by default).
+        """
+
+        # Preparing pygame stuff
+        text = self._base_font.render(line, True, color)
+        text_rect = text.get_rect()
+        # and drawing the line
+        self._window.blit(
+            text,
+            text_pos,
+            text_rect
+        )
+    
+    def _reset_input_rect_size(self):
+        """
+        Sets the input rect's size to default value.
+        """
+
+        # Calculating rect's bounds
+        input_rect_width = round((self.MAX_MESSAGE_LEN - 4) * self.CHAR_WIDTH)
+        input_rect_height = round(self.TEXTBOX_HEIGHT * 1.5)
+        # and applying them
+        self._input_rect = pygame.Rect(
+            self._res_x / 2 - input_rect_width / 2,
+            self._res_y - input_rect_height - self.TEXTBOX_HEIGHT,
+            input_rect_width,
+            input_rect_height)
+        
+    #endregion
