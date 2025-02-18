@@ -1,5 +1,4 @@
 import openai, time, traceback
-import numpy as np 
 import sounddevice as sd
 from pathlib import Path
 from scipy.io.wavfile import write as wavWrite
@@ -30,14 +29,11 @@ class ChatGPT():
         text_to_audio(self, text, name="onyx", model="tts-1", _retry=False):
             Converts text to audio using the specified voice model and saves the audio file.
 
+        _write_audio_to_file(self, audio_data):
+            Writes audio data to a file.
+
         audio_to_text(self, prompt="", model="whisper-1", _retry=False):
             Converts audio input to text using the specified model.
-
-        get_user_audio(self, duration=10):
-            Records user audio for a specified duration and saves it to a file.
-
-        write_audio_to_file(self, audio_data):
-            Writes audio data to a file.
 
         construct_message(self, userInput, system_prompt):
             Constructs a message for the API call by formatting the user and system prompts as well as the conversation history.
@@ -47,6 +43,9 @@ class ChatGPT():
 
         __error_handling(method):
             Static method for handling API errors with retries.
+
+        get_user_audio(self, duration=10):
+            Records user audio for a specified duration and saves it to a file.
 
         __TTS_test(self, text=None):
             Tests the text-to-speech functionality by converting text to audio and playing it.
@@ -70,6 +69,7 @@ class ChatGPT():
         
         self._file_tts_out = Path(__file__).parent / "tts_out.wav"
         self._file_tts_out.resolve()
+        
         self._file_user_input = Path(__file__).parent / "user_input.wav"
         self._file_user_input.resolve()
 
@@ -168,12 +168,36 @@ class ChatGPT():
             print(e)
             raise e
         
-        self.write_audio_to_file(audioResponse)
+        self._write_audio_to_file(audioResponse)
         
         return True
+    def _write_audio_to_file(self, audio_data):
+        """
+        Writes audio data to a file.
+
+        Parameters
+        ----------
+        audio_data : object
+            The audio data to be written to the file.
+
+        Raises
+        ------
+        OSError
+            If there is an issue with writing to the file.
+        """
         
-    
-    def audio_to_text(self, prompt="", model ="whisper-1", _retry=False):   
+        try:
+            with open(self._file_tts_out, "wb") as audio_file:
+                for chunk in audio_data.iter_bytes(chunk_size=1024):
+                    if chunk:
+                        audio_file.write(chunk)
+        except OSError as e: 
+            print(f"Failed to write to audio file!")
+            print(e)
+            traceback.print_exception(type(e), e, e.__traceback__)
+            raise e.with_traceback(e.__traceback__)
+
+    def audio_to_text(self, prompt = "", model = "whisper-1", _retry = False):   
         """
         Converts audio input to text using the specified model.
 
@@ -223,81 +247,8 @@ class ChatGPT():
         except openai.APIError as e:
             print("Audio to text Api call failed!")
             print(e)
-            raise e
-        
+            raise e        
     
-    def get_user_audio(self, duration=10):
-        """
-        Records user audio for a specified duration and saves it to a file.
-
-        Parameters
-        ----------
-        duration : int, optional
-            The duration for which to record audio, in seconds. Defaults to 10 seconds.
-
-        Raises
-        ------
-        OSError
-            If there is an issue with recording or saving the audio.
-            
-        Notes
-        -----
-        
-        This method ist not used in the final implementation. It is provided for testing purposes.
-        """
-        
-        samplerate = 44100 
-        
-        print("Speak now...")
-        
-        try:
-            data = sd.rec(int(samplerate * duration), samplerate, channels=2)
-
-            while duration > 0:
-                print(duration)
-                duration = duration - 1
-                time.sleep(1)
-
-            sd.wait()
-
-            print("Recording finished!")
-
-
-            wavWrite(self._file_user_input, samplerate, data) 
-        except OSError as e: 
-            print("Failed to recored audio!")
-            print(e)
-            traceback.print_exception(type(e), e, e.__traceback__)
-            raise e.with_traceback(e.__traceback__)
-        
-    
-    def write_audio_to_file(self, audio_data):
-        """
-        Writes audio data to a file.
-
-        Parameters
-        ----------
-        audio_data : object
-            The audio data to be written to the file.
-
-        Raises
-        ------
-        OSError
-            If there is an issue with writing to the file.
-        """
-        
-        try:
-            with open(self._file_tts_out, "wb") as audio_file:
-                for chunk in audio_data.iter_bytes(chunk_size=1024):
-                    if chunk:
-                        audio_file.write(chunk)
-        except OSError as e: 
-            print(f"Failed to write to audio file!")
-            print(e)
-            traceback.print_exception(type(e), e, e.__traceback__)
-            raise e.with_traceback(e.__traceback__)
-        
-        
     def construct_message(self, userInput, system_prompt):
         """
         Constructs a message for the API call by formatting the user and system prompts.
@@ -406,8 +357,49 @@ class ChatGPT():
             time.sleep(3)
         
         raise exception
-    
-                  
+
+    def get_user_audio(self, duration=10):
+        """
+        Records user audio for a specified duration and saves it to a file.
+
+        Parameters
+        ----------
+        duration : int, optional
+            The duration for which to record audio, in seconds. Defaults to 10 seconds.
+
+        Raises
+        ------
+        OSError
+            If there is an issue with recording or saving the audio.
+            
+        Notes
+        -----
+        
+        * This method ist not used in the final implementation. It is provided for testing purposes.
+        """
+        
+        samplerate = 44100
+        
+        print("Speak now...")
+        
+        try:
+            data = sd.rec(int(samplerate * duration), samplerate, channels=2)
+
+            while duration > 0:
+                print(duration)
+                duration = duration - 1
+                time.sleep(1)
+
+            sd.wait()
+
+            print("Recording finished!")
+
+            wavWrite(self._file_user_input, samplerate, data) 
+        except OSError as e: 
+            print("Failed to record audio!")
+            print(e)
+            traceback.print_exception(type(e), e, e.__traceback__)
+            raise e.with_traceback(e.__traceback__)
     def __TTS_test(self, text=None):
         """
         Test the text-to-speech functionality.
