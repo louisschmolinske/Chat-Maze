@@ -281,7 +281,7 @@ class ChatScreen(Screen):
                 line_pos = (chat_x_offset
                             + line_horizontal_offset,
                             chat_y_offset
-                            + chat_lines_count * self.TEXTBOX_HEIGHT)
+                            + chat_lines_count * self.TEXTBOX_HEIGHT *0.8)
                 # and drawing it
                 self._draw_text_line(line, line_pos, color)        
 
