@@ -11,7 +11,7 @@ class ChatScreen(Screen):
 
     DEFAULT_CHAT_COLOR = Colors.WHITE.value
     
-    FONT_SIZE = 20
+    FONT_SIZE = 28
     # Maximal amount of chat's messages
     MAX_CHAT_LEN = 10
     # Maximal amount of chars in a single line
@@ -24,13 +24,16 @@ class ChatScreen(Screen):
         self._res_x = self._window.get_width()
         self._res_y = self._window.get_height()
         self._base_font = pygame.font.SysFont('monospace821', self.FONT_SIZE)
-        self.CHAR_WIDTH = self._base_font.size('A')[0]
-        self._border_offset = 20
-        self.max_message_length = round((self._res_x - self._border_offset) / self.CHAR_WIDTH)
+        self.CHAR_WIDTH = self._base_font.size('a')[0]
+        self.TEXTBOX_HEIGHT = self._base_font.size('A')[1]
+        self._border_offset = 40
+        self.max_message_length = round((self._res_x - self._border_offset) / self.CHAR_WIDTH - 1)
+        self.max_chat_line_length = round(((self._res_x - self._border_offset) * (2 / 3)) / self.CHAR_WIDTH)
+        self.chat_line_shift_offset = round(((self._res_x - self._border_offset) * (1 / 3)))
 
        
         # The height of message/text boxes
-        self.TEXTBOX_HEIGHT = self._base_font.size('A')[1]
+        
         
         # A rect for user's input
         self._reset_input_rect_size()
@@ -178,7 +181,7 @@ class ChatScreen(Screen):
         self._reset_input_rect_size()
 
         # Splitting user's input into lines and
-        input_lines = textwrap.wrap(self.user_text, self.MAX_MESSAGE_LEN)
+        input_lines = textwrap.wrap(self.user_text, self.max_message_length)
         # expanding input box vertically depending on amount of lines
         # Note: the first line doesn't cause any stretching
         input_rect_stretch = 0
@@ -204,7 +207,7 @@ class ChatScreen(Screen):
         input_lines_count = 0
         for line in input_lines:
             # Calculating line's position
-            line_pos = (self._input_rect.x + self._input_rect.width / 2 - self._base_font.size(textwrap.wrap(self.user_text, self.MAX_MESSAGE_LEN)[0])[0] / 2,
+            line_pos = (self._input_rect.x + self._input_rect.width / 2 - self._base_font.size(textwrap.wrap(self.user_text, self.max_message_length)[0])[0] / 2,
                         self._input_rect.y
                         # Slightly shifting the lines down
                         # by the part of initial input's rect
@@ -221,12 +224,11 @@ class ChatScreen(Screen):
         Shows all cached messages with their authors.
         """
 
+    
         # Calculating chat's position depending on the amount of messages
         # Note: the chat is located right above the input box
-        chat_horizontal_offset = round(self._res_x / 2
-                                       - self._input_rect.width / 2)
-        chat_vertical_offset = round(self._input_rect.y
-                                     - 2 * self.TEXTBOX_HEIGHT)
+        chat_x_offset = round(self._border_offset)
+        chat_y_offset = round(self._res_y - self._input_rect.size[1] * 3)
 
         # Splitting messages and shifting chat
         chat_lines = []
@@ -237,9 +239,10 @@ class ChatScreen(Screen):
             message_text = message_components[1]
             
             # Splitting each message's text into parts of pre-defined length
-            lines = textwrap.wrap(message_text, self.MAX_MESSAGE_LEN)
+            lines = textwrap.wrap(message_text, self.max_chat_line_length)
+            lines.append("")
             # Shifting chat rect to the top by the amount of gotten lines
-            chat_vertical_offset -= len(lines) * self.TEXTBOX_HEIGHT
+            chat_y_offset -= len(lines) * self.TEXTBOX_HEIGHT
             # and saving the lines
             chat_lines.append((author, lines))
 
@@ -250,8 +253,7 @@ class ChatScreen(Screen):
             author = lines_tuple[0]
             lines = lines_tuple[1]
             # Choosing text's color based on specified author
-            color = self.PERSONALITY_COLORS.get(author,
-                                                self.DEFAULT_CHAT_COLOR)
+            color = self.PERSONALITY_COLORS.get(author, self.DEFAULT_CHAT_COLOR)
             # Drawing lines
             for line_number in range(len(lines)):
                 chat_lines_count += 1
@@ -261,16 +263,19 @@ class ChatScreen(Screen):
                 # Shifting all lines except the first one and
                 # those w/o author to the right
                 # for the author's length
-                line_horizontal_offset = self._base_font.size(author + ': ')[0]
+                line_horizontal_offset = 0
                 if (author == 'None' or line_number != 0):
                     line_horizontal_offset = 0
                 elif (line_number == 0):
                     line = author + ': ' + line
 
+                if(author == "You"):
+                    line_horizontal_offset = self.chat_line_shift_offset
+
                 # Calculating line's position
-                line_pos = (chat_horizontal_offset
-                            - line_horizontal_offset,
-                            chat_vertical_offset
+                line_pos = (chat_x_offset
+                            + line_horizontal_offset,
+                            chat_y_offset
                             + chat_lines_count * self.TEXTBOX_HEIGHT)
                 # and drawing it
                 self._draw_text_line(line, line_pos, color)        
@@ -309,7 +314,7 @@ class ChatScreen(Screen):
         # and applying them
         self._input_rect = pygame.Rect(
             self._res_x / 2 - input_rect_width / 2,
-            self._res_y - input_rect_height - self.TEXTBOX_HEIGHT,
+            self._res_y - input_rect_height - self.TEXTBOX_HEIGHT / 2,
             input_rect_width,
             input_rect_height)
         

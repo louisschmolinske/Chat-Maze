@@ -9,8 +9,8 @@ class Screen():
     # Dictionary that associates Authors with colors displayed in the chat
     PERSONALITY_COLORS = {
         "##### ": Colors.PINK.value,
-        "System": Colors.LIMEGREEN.value,
-        "You"   : Colors.WHITE.value,
+        "System": Colors.GREY.value,
+        "You"   : Colors.LIMEGREEN.value,
         "Prinz Reginald": Colors.YELLOW.value,
         "Larry" : Colors.CYAN.value,
         "Clyde" : Colors.BLUE.value,
