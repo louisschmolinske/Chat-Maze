@@ -269,8 +269,13 @@ class ChatScreen(Screen):
                 elif (line_number == 0):
                     line = author + ': ' + line
 
-                if(author == "You"):
-                    line_horizontal_offset = self.chat_line_shift_offset
+                if(line_number != (len(lines) - 1)):
+                    if(author == "You"):
+                        line = line + " |"
+                        line_horizontal_offset = (self._res_x - 2 * self._border_offset) - (len(line) * self.CHAR_WIDTH)
+                    else:
+                        line = "| " + line
+                
 
                 # Calculating line's position
                 line_pos = (chat_x_offset
