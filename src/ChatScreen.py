@@ -15,19 +15,20 @@ class ChatScreen(Screen):
     # Maximal amount of chat's messages
     MAX_CHAT_LEN = 10
     # Maximal amount of chars in a single line
-    MAX_MESSAGE_LEN = 45
+    
+
 
     def __init__(self, monitor_number : int = 0):
         # Initializing pygame
-        super().__init__(caption= 'Chat_Leap: Chat',
-                         monitor_number= monitor_number)
+        super().__init__(caption= 'Chat_Leap: Chat', monitor_number= monitor_number)
         self._res_x = self._window.get_width()
         self._res_y = self._window.get_height()
-        self._base_font = pygame.font.SysFont('monospace821',
-                                              self.FONT_SIZE)
-
-        # The width of a single char
+        self._base_font = pygame.font.SysFont('monospace821', self.FONT_SIZE)
         self.CHAR_WIDTH = self._base_font.size('A')[0]
+        self._border_offset = 20
+        self.max_message_length = round((self._res_x - self._border_offset) / self.CHAR_WIDTH)
+
+       
         # The height of message/text boxes
         self.TEXTBOX_HEIGHT = self._base_font.size('A')[1]
         
@@ -50,6 +51,7 @@ class ChatScreen(Screen):
 
     #region Chat Moderation
 
+    
     def add_message(self, message_text : str, author : str = 'None'):
         """
         Adds a message to the chat's history.
@@ -202,7 +204,7 @@ class ChatScreen(Screen):
         input_lines_count = 0
         for line in input_lines:
             # Calculating line's position
-            line_pos = (self._input_rect.x + self.CHAR_WIDTH,
+            line_pos = (self._input_rect.x + self._input_rect.width / 2 - self._base_font.size(textwrap.wrap(self.user_text, self.MAX_MESSAGE_LEN)[0])[0] / 2,
                         self._input_rect.y
                         # Slightly shifting the lines down
                         # by the part of initial input's rect
@@ -302,7 +304,7 @@ class ChatScreen(Screen):
         """
 
         # Calculating rect's bounds
-        input_rect_width = round((self.MAX_MESSAGE_LEN - 4) * self.CHAR_WIDTH)
+        input_rect_width = self._res_x - self._border_offset
         input_rect_height = round(self.TEXTBOX_HEIGHT * 1.5)
         # and applying them
         self._input_rect = pygame.Rect(
@@ -312,3 +314,5 @@ class ChatScreen(Screen):
             input_rect_height)
         
     #endregion
+    
+    
