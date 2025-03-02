@@ -14,9 +14,9 @@ class ChatScreen(Screen):
     FONT_SIZE = 28
     # Maximal amount of chat's messages
     MAX_CHAT_LEN = 10
-    # Maximal amount of chars in a single line
-    
 
+    # The thickness of horizontal border
+    BORDER_OFFSET = 40
 
     def __init__(self, monitor_number : int = 0):
         # Initializing pygame
@@ -24,16 +24,14 @@ class ChatScreen(Screen):
         self._res_x = self._window.get_width()
         self._res_y = self._window.get_height()
         self._base_font = pygame.font.SysFont('monospace821', self.FONT_SIZE)
-        self.CHAR_WIDTH = self._base_font.size('a')[0]
-        self.TEXTBOX_HEIGHT = self._base_font.size('A')[1]
-        self._border_offset = 40
-        self.max_message_length = round((self._res_x - self._border_offset) / self.CHAR_WIDTH - 1)
-        self.max_chat_line_length = round(((self._res_x - self._border_offset) * (2 / 3)) / self.CHAR_WIDTH)
-        self.chat_line_shift_offset = round(((self._res_x - self._border_offset) * (1 / 3)))
 
-       
+        # The width of a single char
+        self.CHAR_WIDTH = self._base_font.size('a')[0]
         # The height of message/text boxes
+        self.TEXTBOX_HEIGHT = self._base_font.size('A')[1]
         
+        # Maximal amount of chars in a single message
+        self.MAX_MESSAGE_LENGTH = round(((self._res_x - self.BORDER_OFFSET * 2) * (2 / 3)) / self.CHAR_WIDTH)
         
         # A rect for user's input
         self._reset_input_rect_size()
@@ -53,7 +51,6 @@ class ChatScreen(Screen):
         self.is_record_pressed = False
 
     #region Chat Moderation
-
     
     def add_message(self, message_text : str, author : str = 'None'):
         """
@@ -181,7 +178,8 @@ class ChatScreen(Screen):
         self._reset_input_rect_size()
 
         # Splitting user's input into lines and
-        input_lines = textwrap.wrap(self.user_text, self.max_message_length)
+        max_input_line_length = self._input_rect.width / self.CHAR_WIDTH - 1
+        input_lines = textwrap.wrap(self.user_text, max_input_line_length)
         # expanding input box vertically depending on amount of lines
         # Note: the first line doesn't cause any stretching
         input_rect_stretch = 0
@@ -224,10 +222,9 @@ class ChatScreen(Screen):
         Shows all cached messages with their authors.
         """
 
-    
         # Calculating chat's position depending on the amount of messages
         # Note: the chat is located right above the input box
-        chat_x_offset = round(self._border_offset)
+        chat_x_offset = round(self.BORDER_OFFSET)
         chat_y_offset = round(self._res_y - self._input_rect.size[1] * 3)
 
         # Splitting messages and shifting chat
@@ -314,7 +311,7 @@ class ChatScreen(Screen):
         """
 
         # Calculating rect's bounds
-        input_rect_width = self._res_x - self._border_offset
+        input_rect_width = self._res_x - self.BORDER_OFFSET * 2
         input_rect_height = round(self.TEXTBOX_HEIGHT * 1.5)
         # and applying them
         self._input_rect = pygame.Rect(
@@ -324,5 +321,3 @@ class ChatScreen(Screen):
             input_rect_height)
         
     #endregion
-    
-    
