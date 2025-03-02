@@ -241,9 +241,13 @@ class ChatScreen(Screen):
             lines = message_components[1]
             
             # Shifting chat rect to the top by the amount of gotten lines
-            chat_y_offset -= (len(lines) + 2) * self.TEXTBOX_HEIGHT * 0.8
+            # + 1 for blank
+            chat_y_offset -= (len(lines) + 1) * self.TEXTBOX_HEIGHT
+            # and + 1 for author's ones
+            if (author != 'None'):
+                chat_y_offset -= self.TEXTBOX_HEIGHT
 
-        # Drawing each message with it's author
+        # Drawing each message with it's author and side column
         chat_lines_count = 0
         for message_components in self.chat:
             # Splitting message's content again -_-
@@ -252,54 +256,52 @@ class ChatScreen(Screen):
             # Choosing text's color based on specified author
             color = self.PERSONALITY_COLORS.get(author, self.DEFAULT_CHAT_COLOR)
 
-            # Drawing author on a separate line
-            chat_lines_count += 1
-            line = author
-
-            line_horizontal_offset = 0
+            line_horizontal_offset = self._base_font.size('| ')[0]
             if(author == 'You'):
-                line += ' |'
-                line_horizontal_offset = user_line_offset - self._base_font.size(line)[0]
-            else:
-                line = '' if (author == 'None') else '| ' + author
+                line_horizontal_offset = user_line_offset - self._base_font.size(author + ' |')[0]
 
-            # Calculating line's position
-            line_pos = (chat_x_offset
-                        + line_horizontal_offset,
-                        chat_y_offset
-                        + chat_lines_count * self.TEXTBOX_HEIGHT * 0.8)
+            # Drawing author on a separate line
+            if (author != 'None'):
+                chat_lines_count += 1
+                # Calculating author's line position
+                line_pos = (chat_x_offset + line_horizontal_offset,
+                            chat_y_offset + chat_lines_count * self.TEXTBOX_HEIGHT)
+                # and drawing it
+                self._draw_text_line(author, line_pos, color)
+            
+            # Calculating message's column position
+            column_pos = (chat_x_offset + 2,
+                          chat_y_offset + chat_lines_count * self.TEXTBOX_HEIGHT)
+            if (author == 'You'):
+                column_pos = (chat_x_offset + user_line_offset - 2, column_pos[1])
+            if (author == 'None'):
+                column_pos = (column_pos[0], column_pos[1] + self.TEXTBOX_HEIGHT)
+            
+            message_lines_count = len(lines) + 1 if (author != 'None') else len(lines)
             # and drawing it
-            self._draw_text_line(line, line_pos, color)
+            self._draw_message_column(column_pos,
+                                      message_lines_count,
+                                      color)
 
             # Drawing lines
             for line in lines:
                 chat_lines_count += 1
 
-                line_horizontal_offset = 0
-
+                line_horizontal_offset = self._base_font.size('| ')[0]
                 if(author == 'You'):
-                    line = line + ' |'
-                    line_horizontal_offset = user_line_offset - self._base_font.size(line)[0]
-                else:
-                    line = '| ' + line
+                    line_horizontal_offset = user_line_offset - self._base_font.size(line + ' |')[0]
 
                 # Calculating line's position
-                line_pos = (chat_x_offset
-                            + line_horizontal_offset,
-                            chat_y_offset
-                            + chat_lines_count * self.TEXTBOX_HEIGHT * 0.8)
+                line_pos = (chat_x_offset + line_horizontal_offset,
+                            chat_y_offset + chat_lines_count * self.TEXTBOX_HEIGHT)
                 # and drawing it
-                self._draw_text_line(line, line_pos, color)
+                self._draw_text_line(line, line_pos)
 
             # Adding a blank line between messages
             chat_lines_count += 1
-            # Calculating line's position
-            line_pos = (chat_x_offset
-                        + line_horizontal_offset,
-                        chat_y_offset
-                        + chat_lines_count * self.TEXTBOX_HEIGHT * 0.8)
-            # and drawing it
-            self._draw_text_line('', line_pos, color)
+            line_pos = (chat_x_offset,
+                        chat_y_offset + chat_lines_count * self.TEXTBOX_HEIGHT)
+            self._draw_text_line('', line_pos)
 
     def _draw_text_line(self, line : str,
                         text_pos : tuple[int],
@@ -324,6 +326,25 @@ class ChatScreen(Screen):
             text_rect
         )
     
+    def _draw_message_column(self, start_pos : tuple[int],
+                             lines_count : int = 1,
+                             color : tuple = DEFAULT_CHAT_COLOR):
+        """
+        Shows a side column of a message.
+
+        Args:
+            start_pos (tuple[int]): The top of the column.
+            lines_count (int, optional):
+                The amount of messages to stretch the column of. (1 by default).
+            color (tuple, optional):
+                The color of the column. (DEFAULT_CHAT_COLOR by default).
+        """
+
+        end_pos = (start_pos[0], start_pos[1] + lines_count * self.TEXTBOX_HEIGHT)
+        width = round(self.CHAR_WIDTH / 4)
+
+        pygame.draw.line(self._window, color, start_pos, end_pos, width)
+
     def _reset_input_rect_size(self):
         """
         Sets the input rect's size to default value.
