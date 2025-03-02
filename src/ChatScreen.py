@@ -205,7 +205,10 @@ class ChatScreen(Screen):
         input_lines_count = 0
         for line in input_lines:
             # Calculating line's position
-            line_pos = (self._input_rect.x + self._input_rect.width / 2 - self._base_font.size(textwrap.wrap(self.user_text, self.max_message_length)[0])[0] / 2,
+            line_pos = (self._input_rect.x
+                        # Shifting the lines to the middle of the input box
+                        + self._input_rect.width / 2
+                        - self._base_font.size(line)[0] / 2,
                         self._input_rect.y
                         # Slightly shifting the lines down
                         # by the part of initial input's rect
