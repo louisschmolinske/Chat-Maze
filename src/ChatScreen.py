@@ -225,7 +225,11 @@ class ChatScreen(Screen):
         # Calculating chat's position depending on the amount of messages
         # Note: the chat is located right above the input box
         chat_x_offset = round(self.BORDER_OFFSET)
-        chat_y_offset = round(self._res_y - self._input_rect.size[1] * 3)
+        chat_y_offset = round(self._input_rect.y
+                              - 2 * self.TEXTBOX_HEIGHT)
+        
+        # A horizontal offset for messages from user
+        user_line_offset = self._res_x - 2 * self.BORDER_OFFSET
 
         # Splitting messages and shifting chat
         for message_components in self.chat:
@@ -244,31 +248,55 @@ class ChatScreen(Screen):
             lines = message_components[1]
             # Choosing text's color based on specified author
             color = self.PERSONALITY_COLORS.get(author, self.DEFAULT_CHAT_COLOR)
+
+            # Drawing author on a separate line
+            chat_lines_count += 1
+            line = author
+
+            line_horizontal_offset = 0
+            if(author == 'You'):
+                line += ' |'
+                line_horizontal_offset = user_line_offset - self._base_font.size(line)[0]
+            else:
+                line = '' if (author == 'None') else '| ' + author
+
+            # Calculating line's position
+            line_pos = (chat_x_offset
+                        + line_horizontal_offset,
+                        chat_y_offset
+                        + chat_lines_count * self.TEXTBOX_HEIGHT * 0.8)
+            # and drawing it
+            self._draw_text_line(line, line_pos, color)
+
             # Drawing lines
             for line in lines:
                 chat_lines_count += 1
 
                 line_horizontal_offset = 0
-                if (author == 'None' or line_number != 0):
-                    line_horizontal_offset = 0
-                elif (line_number == 0):
-                    line = author + ': ' + line
 
-                if(line_number != (len(lines) - 1)):
-                    if(author == "You"):
-                        line = line + " |"
-                        line_horizontal_offset = (self._res_x - 2 * self._border_offset) - (len(line) * self.CHAR_WIDTH)
-                    else:
-                        line = "| " + line
-                
+                if(author == 'You'):
+                    line = line + ' |'
+                    line_horizontal_offset = user_line_offset - self._base_font.size(line)[0]
+                else:
+                    line = '| ' + line
 
                 # Calculating line's position
                 line_pos = (chat_x_offset
                             + line_horizontal_offset,
                             chat_y_offset
-                            + chat_lines_count * self.TEXTBOX_HEIGHT *0.8)
+                            + chat_lines_count * self.TEXTBOX_HEIGHT * 0.8)
                 # and drawing it
-                self._draw_text_line(line, line_pos, color)        
+                self._draw_text_line(line, line_pos, color)
+
+            # Adding a blank line between messages
+            chat_lines_count += 1
+            # Calculating line's position
+            line_pos = (chat_x_offset
+                        + line_horizontal_offset,
+                        chat_y_offset
+                        + chat_lines_count * self.TEXTBOX_HEIGHT * 0.8)
+            # and drawing it
+            self._draw_text_line('', line_pos, color)
 
     def _draw_text_line(self, line : str,
                         text_pos : tuple[int],
