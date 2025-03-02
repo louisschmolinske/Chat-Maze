@@ -68,10 +68,10 @@ class ChatScreen(Screen):
         if (len(self.chat) >= self.MAX_CHAT_LEN):
             self.chat.pop(0)
 
-        # Attaching author to the message text
-        full_message = author + ': ' + message_text
+        # Splitting each message's text into parts of pre-defined length
+        wrapped_text = textwrap.wrap(message_text, self.MAX_MESSAGE_LENGTH)
         # and adding the message to the chat history
-        self.chat.append(full_message)
+        self.chat.append((author, wrapped_text))
     def clear_chat(self):
         self.chat.clear()
 
@@ -228,38 +228,26 @@ class ChatScreen(Screen):
         chat_y_offset = round(self._res_y - self._input_rect.size[1] * 3)
 
         # Splitting messages and shifting chat
-        chat_lines = []
-        for message in self.chat:
+        for message_components in self.chat:
             # Splitting message's content
-            message_components = message.split(': ', 1)
             author = message_components[0]
-            message_text = message_components[1]
+            lines = message_components[1]
             
-            # Splitting each message's text into parts of pre-defined length
-            lines = textwrap.wrap(message_text, self.max_chat_line_length)
-            lines.append("")
             # Shifting chat rect to the top by the amount of gotten lines
-            chat_y_offset -= len(lines) * self.TEXTBOX_HEIGHT
-            # and saving the lines
-            chat_lines.append((author, lines))
+            chat_y_offset -= (len(lines) + 2) * self.TEXTBOX_HEIGHT * 0.8
 
         # Drawing each message with it's author
         chat_lines_count = 0
-        for lines_tuple in chat_lines:
+        for message_components in self.chat:
             # Splitting message's content again -_-
-            author = lines_tuple[0]
-            lines = lines_tuple[1]
+            author = message_components[0]
+            lines = message_components[1]
             # Choosing text's color based on specified author
             color = self.PERSONALITY_COLORS.get(author, self.DEFAULT_CHAT_COLOR)
             # Drawing lines
-            for line_number in range(len(lines)):
+            for line in lines:
                 chat_lines_count += 1
 
-                line = lines[line_number]
-
-                # Shifting all lines except the first one and
-                # those w/o author to the right
-                # for the author's length
                 line_horizontal_offset = 0
                 if (author == 'None' or line_number != 0):
                     line_horizontal_offset = 0
