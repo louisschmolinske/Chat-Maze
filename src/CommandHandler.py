@@ -10,7 +10,7 @@ class Command():
         self.info_txt = "This is a info text, it texts infos"
         self.command_list = "This is a help texts , it texts helps"
         self.help_txt = {"placeholder" : "This is a help text, it texts helps"}
-        self.welcome_txt = "Text to show at the start screen"
+        self.welcome_txt = "Text to show at the start"
         self.start_txt = "Text to show after a game has started"
         self.end_txt = "Text to show after a game is finished"
         self.help_prompt = "Du bekommst einen Text übergeben. Bitte fass ihn in drei Sätzen zusammen."        
@@ -48,72 +48,68 @@ class Command():
     
     def __help(self):
         promptKey = self.game.prompt[0]
-        self.game.screen.add_chat_text(self.help_txt.get(promptKey), promptKey)
+        self.game.chat_window.add_message(self.help_txt.get(promptKey), promptKey)
     
     def __info(self):
-        self.game.screen.add_chat_text(self.info_txt, "")
+        self.game.chat_window.add_message(self.info_txt)
     
     
     def __newgame(self):
         self.__print_welcome_message()
         self.game.reset()
-        self.game.screen.add_chat_text(self.start_txt, "")
+        self.game.chat_window.add_message(self.start_txt)
         
     
     def __restart(self):
         self.game.restart()
-        self.game.screen.add_chat_text(self.start_txt, "")
+        self.game.chat_window.add_message(self.start_txt)
     
     
     def __clear(self):
-        self.game.screen.clear_chat_text()
+        self.game.chat_window.clear_chat()
 
     
     def __commands(self):
-        self.game.screen.add_chat_text(self.command_list, "System")
+        self.game.chat_window.add_message(self.command_list, "System")
     
     
     def __audio_on(self):
-        self.game.audio_event.set()
-        self.game.screen.add_chat_text("Drücke STRG und Leertaste zum sprechen", "System")
+        self.game.audio_mode = True
+        self.game.chat_window.add_message("Drücke STRG und Leertaste zum sprechen", "System")
 
     
     def __audio_off(self):
-        self.game.audio_event.clear()
-        self.game.screen.add_chat_text("Die Spracheingabe ist nun deaktiviert", "System")
+        self.game.audio_mode = False
+        self.game.chat_window.add_message("Die Spracheingabe ist nun deaktiviert", "System")
         
 
     def __print_welcome_message(self):
         self.__clear()
-        self.game.screen.add_chat_text("      __  __     ______   __     __          ", "")
-        self.game.screen.add_chat_text("     /\ \_\ \   /\__  _\ /\ \  _ \ \         ", "")
-        self.game.screen.add_chat_text("     \ \  __ \  \/_/\ \/ \ \ \/ \".\ \       ", "")
-        self.game.screen.add_chat_text("      \ \_\ \_\    \ \_\  \ \__/\".~\_\      ", "")
-        self.game.screen.add_chat_text("       \/_/\/_/     \/_/   \/_/   \/_/       ", "")
-        self.game.screen.add_chat_text("*********************************************", "")
+        self.game.chat_window.add_message("      __  __     ______   __      __         ")
+        self.game.chat_window.add_message("     /\ \_\ \   /\__  _\ /\ \  _  \ \        ")
+        self.game.chat_window.add_message("     \ \  __ \  \/_/\ \/ \ \ \/ \".\ \       ")
+        self.game.chat_window.add_message("      \ \_\ \_\    \ \_\  \ \__/\".~\_\      ")
+        self.game.chat_window.add_message("       \/_/\/_/     \/_/   \/_/   \/_/       ")
+        self.game.chat_window.add_message("*********************************************")
         
-        # self.game.screen.add_chat_text(" ************************** : *****", "***** ")
-        # self.game.screen.add_chat_text("    Welcome to Chat Maze    : *****", "***** ")
-        # self.game.screen.add_chat_text(" ************************** : *****", "***** ")
-
-        self.game.screen.add_chat_text(self.welcome_txt, "")
+        self.game.chat_window.add_message(self.welcome_txt)
     
     def __print_start_message(self):
-        self.game.screen.add_chat_text(self.start_txt, "")
+        self.game.chat_window.add_message(self.start_txt)
 
     def __print_end_message(self):
-        self.game.screen.add_chat_text("*********************************************", "")
-        self.game.screen.add_chat_text("*            --Congratulations--            *", "")
-        self.game.screen.add_chat_text("*********************************************", "")
+        self.game.chat_window.add_message("*********************************************")
+        self.game.chat_window.add_message("*            --Congratulations--            *")
+        self.game.chat_window.add_message("*********************************************")
 
-        self.game.screen.add_chat_text(self.end_txt, "")
+        self.game.chat_window.add_message(self.end_txt, "")
         self.__info()
     
     def __quack(self):
-        self.game.screen.add_chat_text(self.quack_txt, "System")
+        self.game.chat_window.add_message(self.quack_txt, "System")
 
     def __exit(self):
-        self.game.screen.isQuit = True
+        self.game.chat_window.is_quit = True
     
     
     def __get_command_txt_from_json(self):
