@@ -9,9 +9,10 @@ class ChatScreen(Screen):
     INPUT_CURSOR = '_'
     BACKSPACE_CURSOR = '< Weg damit!'
 
-    DEFAULT_CHAT_COLOR = Colors.WHITE.value
+    # Re-referencing default color to freely access it
+    # as methods' default parameter ¯\_(ツ)_/¯
+    DEFAULT_TEXT_COLOR = Screen.DEFAULT_TEXT_COLOR
     
-    FONT_SIZE = 28
     # Maximal amount of chat's messages
     MAX_CHAT_LEN = 10
 
@@ -23,12 +24,11 @@ class ChatScreen(Screen):
         super().__init__(caption= 'Chat_Leap: Chat', monitor_number= monitor_number)
         self._res_x = self._window.get_width()
         self._res_y = self._window.get_height()
-        self._base_font = pygame.font.SysFont('monospace821', self.FONT_SIZE)
 
         # The width of a single char
-        self.CHAR_WIDTH = self._base_font.size('a')[0]
+        self.CHAR_WIDTH = self.base_font.size('a')[0]
         # The height of message/text boxes
-        self.TEXTBOX_HEIGHT = self._base_font.size('A')[1]
+        self.TEXTBOX_HEIGHT = self.base_font.size('A')[1]
         
         # Maximal amount of chars in a single message
         self.MAX_MESSAGE_LENGTH = round(((self._res_x - self.BORDER_OFFSET * 2) * (2 / 3)) / self.CHAR_WIDTH)
@@ -199,7 +199,7 @@ class ChatScreen(Screen):
                            self._input_rect.y - self.TEXTBOX_HEIGHT)
         self._draw_text_line('Enter a message:',
                              input_title_pos,
-                             self.DEFAULT_CHAT_COLOR)
+                             self.DEFAULT_TEXT_COLOR)
 
         # Drawing user's input
         input_lines_count = 0
@@ -208,7 +208,7 @@ class ChatScreen(Screen):
             line_pos = (self._input_rect.x
                         # Shifting the lines to the middle of the input box
                         + self._input_rect.width / 2
-                        - self._base_font.size(line)[0] / 2,
+                        - self.base_font.size(line)[0] / 2,
                         self._input_rect.y
                         # Slightly shifting the lines down
                         # by the part of initial input's rect
@@ -216,7 +216,7 @@ class ChatScreen(Screen):
                         # and by the amount of displayed lines
                         + input_lines_count * self.TEXTBOX_HEIGHT)
             # and drawing it
-            self._draw_text_line(line, line_pos, self.DEFAULT_CHAT_COLOR)
+            self._draw_text_line(line, line_pos, self.DEFAULT_TEXT_COLOR)
 
             input_lines_count += 1
     
@@ -254,11 +254,11 @@ class ChatScreen(Screen):
             author = message_components[0]
             lines = message_components[1]
             # Choosing text's color based on specified author
-            color = self.PERSONALITY_COLORS.get(author, self.DEFAULT_CHAT_COLOR)
+            color = self.PERSONALITY_COLORS.get(author, self.DEFAULT_TEXT_COLOR)
 
-            line_horizontal_offset = self._base_font.size('| ')[0]
+            line_horizontal_offset = self.base_font.size('| ')[0]
             if(author == 'You'):
-                line_horizontal_offset = user_line_offset - self._base_font.size(author + ' |')[0]
+                line_horizontal_offset = user_line_offset - self.base_font.size(author + ' |')[0]
 
             # Drawing author on a separate line
             if (author != 'None'):
@@ -287,9 +287,9 @@ class ChatScreen(Screen):
             for line in lines:
                 chat_lines_count += 1
 
-                line_horizontal_offset = self._base_font.size('| ')[0]
+                line_horizontal_offset = self.base_font.size('| ')[0]
                 if(author == 'You'):
-                    line_horizontal_offset = user_line_offset - self._base_font.size(line + ' |')[0]
+                    line_horizontal_offset = user_line_offset - self.base_font.size(line + ' |')[0]
 
                 # Calculating line's position
                 line_pos = (chat_x_offset + line_horizontal_offset,
@@ -305,7 +305,7 @@ class ChatScreen(Screen):
 
     def _draw_text_line(self, line : str,
                         text_pos : tuple[int],
-                        color : tuple = DEFAULT_CHAT_COLOR):
+                        color : tuple = DEFAULT_TEXT_COLOR):
         """
         Shows given text at the given position on the window.
 
@@ -313,11 +313,11 @@ class ChatScreen(Screen):
             line (str): The text to show.
             text_pos (tuple[int]): The coordinates to place the text at.
             color (tuple): The color of the text.
-            (DEFAULT_CHAT_COLOR by default).
+            (DEFAULT_TEXT_COLOR by default).
         """
 
         # Preparing pygame stuff
-        text = self._base_font.render(line, True, color)
+        text = self.base_font.render(line, True, color)
         text_rect = text.get_rect()
         # and drawing the line
         self._window.blit(
@@ -328,7 +328,7 @@ class ChatScreen(Screen):
     
     def _draw_message_column(self, start_pos : tuple[int],
                              lines_count : int = 1,
-                             color : tuple = DEFAULT_CHAT_COLOR):
+                             color : tuple = DEFAULT_TEXT_COLOR):
         """
         Shows a side column of a message.
 
@@ -337,7 +337,7 @@ class ChatScreen(Screen):
             lines_count (int, optional):
                 The amount of messages to stretch the column of. (1 by default).
             color (tuple, optional):
-                The color of the column. (DEFAULT_CHAT_COLOR by default).
+                The color of the column. (DEFAULT_TEXT_COLOR by default).
         """
 
         end_pos = (start_pos[0], start_pos[1] + lines_count * self.TEXTBOX_HEIGHT)

@@ -6,6 +6,10 @@ class Screen():
     # Default screens' resolution
     TEST_RES = (1280, 720)
 
+    FONT_SIZE = 28
+
+    DEFAULT_TEXT_COLOR = Colors.WHITE.value
+
     # Dictionary that associates Authors with colors displayed in the chat
     PERSONALITY_COLORS = {
         "##### ": Colors.PINK.value,
@@ -29,6 +33,8 @@ class Screen():
         # Adapting UI parameters to selected main screen's resolution
         # * Note: -1 is reserved for test-resolution
         self._resize_ui(-1)
+
+        self.base_font = pygame.font.SysFont('monospace821', self.FONT_SIZE)
 
         self.is_quit = False
 
