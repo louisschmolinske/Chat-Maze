@@ -118,7 +118,7 @@ class ChatGPT():
         except (openai.APIConnectionError or openai.InternalServerError or openai.UnprocessableEntityError) as e:
             if _retry:
                 raise e
-            ttt_partial = partial(self.text_to_text, message, temperature, model, _retry=True)
+            ttt_partial = partial(self.text_to_text, text, sys_prompt, temperature, model, _retry=True)
             return ChatGPT.__error_handling(ttt_partial)
         except openai.APIError as e:
             print("Text to text Api call failed!")
