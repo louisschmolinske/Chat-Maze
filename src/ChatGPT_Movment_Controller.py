@@ -71,10 +71,10 @@ class chatgpt_movment():
         
         # The API requires a specific format for the message
         # For reference, see the ChatGPT_Controller.py file
-        message = self.chatgpt.construct_message(userInput, sysPrompt)                
+        # message = self.chatgpt.construct_message(userInput, sysPrompt)                
         
         try:
-            chat_response = self.chatgpt.text_to_text(message, temperature, self.model)
+            chat_response = self.chatgpt.text_to_text(userInput, sysPrompt, temperature, self.model)
         except openai.APIError as e: 
             raise e 
         

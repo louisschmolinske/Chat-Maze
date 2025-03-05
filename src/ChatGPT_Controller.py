@@ -77,7 +77,7 @@ class ChatGPT():
             self._file_tts_out.touch()
             
 
-    def text_to_text(self, message, temperature=1, model="gpt-3.5-turbo", _retry=False):
+    def text_to_text(self, text, sys_prompt, temperature=1, model="gpt-3.5-turbo", _retry=False):
         """
         Sends a text message to the GPT model and returns the response.
 
@@ -103,6 +103,8 @@ class ChatGPT():
             If the API call fails.
         """
         
+        message = self.__construct_message(text, sys_prompt)
+        
         #try api call, return response object 
         try:
             textResponse = self.client.chat.completions.create(
@@ -121,8 +123,7 @@ class ChatGPT():
         except openai.APIError as e:
             print("Text to text Api call failed!")
             print(e)
-            raise e
-                    
+            raise e              
         
     
     def text_to_audio(self, text, voice="onyx", model="tts-1", _retry=False):
@@ -171,6 +172,8 @@ class ChatGPT():
         self._write_audio_to_file(audioResponse)
         
         return True
+    
+    
     def _write_audio_to_file(self, audio_data):
         """
         Writes audio data to a file.
@@ -196,6 +199,7 @@ class ChatGPT():
             print(e)
             traceback.print_exception(type(e), e, e.__traceback__)
             raise e.with_traceback(e.__traceback__)
+
 
     def audio_to_text(self, prompt = "", model = "whisper-1", _retry = False):   
         """
@@ -249,7 +253,8 @@ class ChatGPT():
             print(e)
             raise e        
     
-    def construct_message(self, userInput, system_prompt):
+    
+    def __construct_message(self, userInput, system_prompt):
         """
         Constructs a message for the API call by formatting the user and system prompts.
 
@@ -358,6 +363,7 @@ class ChatGPT():
         
         raise exception
 
+
     def get_user_audio(self, duration=10):
         """
         Records user audio for a specified duration and saves it to a file.
@@ -400,6 +406,8 @@ class ChatGPT():
             print(e)
             traceback.print_exception(type(e), e, e.__traceback__)
             raise e.with_traceback(e.__traceback__)
+        
+        
     def __TTS_test(self, text=None):
         """
         Test the text-to-speech functionality.
