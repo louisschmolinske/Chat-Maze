@@ -12,8 +12,6 @@ class MazeScreen(Screen):
         # Initializing pygame
         super().__init__(caption= "Chat_Leap: Maze",
                          monitor_number= monitor_number)
-        self._res_x = self._window.get_width()
-        self._res_y = self._window.get_height()
          
         self._cell_size = round(self._res_y * 0.05)
 

@@ -22,14 +22,7 @@ class ChatScreen(Screen):
     def __init__(self, monitor_number : int = 0):
         # Initializing pygame
         super().__init__(caption= 'Chat_Leap: Chat', monitor_number= monitor_number)
-        self._res_x = self._window.get_width()
-        self._res_y = self._window.get_height()
 
-        # The width of a single char
-        self.CHAR_WIDTH = self.base_font.size('a')[0]
-        # The height of message/text boxes
-        self.TEXTBOX_HEIGHT = self.base_font.size('A')[1]
-        
         # Maximal amount of chars in a single message
         self.MAX_MESSAGE_LENGTH = round(((self._res_x - self.BORDER_OFFSET * 2) * (2 / 3)) / self.CHAR_WIDTH)
         
