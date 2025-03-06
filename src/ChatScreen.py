@@ -85,6 +85,15 @@ class ChatScreen(Screen):
         for pressed_button in key_down_events:
             key = pressed_button.key
 
+            if (self._is_notified):
+                # Blocking every input while a notification's shown
+                if (key != pygame.K_SPACE):
+                    break
+                # If notification's been closed, skip this iteration
+                # to avoid adding a space straight to the input
+                self._is_notified = False
+                continue
+
             if pressed_button.mod and key == pygame.KMOD_LCTRL and key== pygame.K_SPACE:
                 self.is_record_pressed = True
                 continue
@@ -158,6 +167,9 @@ class ChatScreen(Screen):
         self._draw_input_box()
 
         self._draw_chat_history()
+
+        if (self._is_notified):
+            self._draw_note_box()
 
         pygame.display.flip()
 

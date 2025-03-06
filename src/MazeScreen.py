@@ -38,6 +38,10 @@ class MazeScreen(Screen):
         self._window.fill(Colors.BLACK.value)
         # Drawing the maze
         self._draw_maze(render_distance)
+        # Showing notification if needed
+        if (self._is_notified):
+            self._draw_note_box()
+
         # and showing the updated screen
         pygame.display.flip()
 

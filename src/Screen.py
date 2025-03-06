@@ -10,6 +10,17 @@ class Screen():
 
     DEFAULT_TEXT_COLOR = Colors.WHITE.value
 
+    # A dict to store a notification message
+    NOTE = {
+        'TEXT': None,
+        'POSITION': None,
+        'BOUND_RECT': None,
+        'BACKGROUND_COLOR': Colors.GREY.value,
+        'BOUND_COLOR': Colors.PINK.value
+    }
+    # Amount of chars of a single notification's line
+    NOTE_LINE_LENGTH = 60
+
     # Dictionary that associates Authors with colors displayed in the chat
     PERSONALITY_COLORS = {
         "##### ": Colors.PINK.value,
@@ -45,6 +56,9 @@ class Screen():
         self.TEXTBOX_HEIGHT = self.base_font.size('A')[1]
 
         self.is_quit = False
+        # A flag to signalize, whether the last
+        # saved notification should be shown or not
+        self._is_notified = False
 
     def _resize_ui(self, monitor_number: int = 0):
         """
@@ -77,6 +91,59 @@ class Screen():
             flags= 0,
             display= monitor_number)
         
+    def add_note(self, line : str, pos : tuple[int]):
+        """
+        Saves a note to show at the given point.
+
+        Args:
+            line (str): The text to save.
+            pos (tuple[int]): The point to show the text at.
+                Note: the text will be centered around this point.
+        """
+
+        self._is_notified = True
+
+        # TODO: textwrap and multiline notes
+
+        text = self.base_font.render(line, True, self.DEFAULT_TEXT_COLOR)
+
+        # Shifting text's center to the given point
+        # Note: the coords are considered to begin at the top-left corner
+        text_pos = (pos[0] - text.get_width() / 2, pos[1] - text.get_height() / 2)
+
+        # Adjusting the text's bound rect's properties
+        bound_rect = text.get_rect()
+
+        bound_rect.x = text_pos[0] - self.CHAR_WIDTH
+        bound_rect.y = text_pos[1] - 0.025 * self.TEXTBOX_HEIGHT
+        bound_rect.width += 2 * self.CHAR_WIDTH
+        bound_rect.height += 0.075 * self.TEXTBOX_HEIGHT
+
+        # Saving the notification
+        self.NOTE['TEXT'] = text
+        self.NOTE['POSITION'] = text_pos
+        self.NOTE['BOUND_RECT'] = bound_rect
+    def remove_note(self):
+        """
+        Resets the note's placeholder and disables it's showing.
+        """
+
+        self.add_note('No text here :3', (self._res_x / 2, self._res_y / 2))
+        self._is_notified = False
+    def _draw_note_box(self):
+        # Drawing background rect
+        pygame.draw.rect(self._window,
+                         self.NOTE['BACKGROUND_COLOR'],
+                         self.NOTE['BOUND_RECT'])
+        # Drawing the bound of the box
+        pygame.draw.rect(self._window,
+                         self.NOTE['BOUND_COLOR'],
+                         self.NOTE['BOUND_RECT'],
+                         2)
+        # And finally the notification's text
+        self._window.blit(self.NOTE['TEXT'],
+                          self.NOTE['POSITION'])
+
     def close(self):
         """
         Finishes pygame and closes the app.
