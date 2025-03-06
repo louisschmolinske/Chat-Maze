@@ -101,7 +101,7 @@ class Game():
         #The ChatGPT_Controller expects the json file to be in the same directory as ChatGPT_Controller.py
         #and it musst contain a key-value-pair where the key is called: "api_key"
         ###################################################################################################
-
+        print(f"[Debug]\n AI Opponent: {enable_ai_opponent}")
         
         self.ai_opponent_enabled = enable_ai_opponent
         
