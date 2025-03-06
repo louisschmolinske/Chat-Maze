@@ -117,8 +117,15 @@ class Game():
         self._apiClient = ApiClientCreator.get_client(file_name=CONFIG_FILE_NAME)
         self.chatgpt = ChatGPT(self._apiClient)
         
+        
         if self.ai_opponent_enabled:
-            self.chatGPT_opponent = ChatGPT_Opponent(CONFIG_FILE_NAME, GPT_MODEL)
+            self._ai_opponent_queue = queue.Queue()
+            self.chara_reply_queue = queue.Queue()
+            self.ai_opponent_thread = threading.Thread(target=self.__get_ai_opponent_response, kwargs={
+                "sys_prompt_solve_maze"     :   "",
+                "sys_prompt_answer"         :   ""
+            })
+            self.ai_opponent_thread.start()
         
         # Print welcome message by initializing CommandHandler
         self._commandHandler = Command(self)
@@ -155,15 +162,22 @@ class Game():
         Returns:
             None : Doesn't return any value.
         """
+        
+        last_chara_reply = ""
         running = not self.chat_window.is_quit
+        if self.ai_opponent_enabled:
+            self.chara_reply_queue.put(last_chara_reply)
+        
         while running:    
             input = ""
             role = ""
-            last_chara_reply = ""
-            
+                
             if (self.ai_opponent_enabled):
-                input = self.__get_ai_opponent_response(last_chara_reply)
-                role = "AI_Solver.exe"
+                try:
+                    input = self._ai_opponent_queue.get(False)
+                    role = "AI_Solver.exe"
+                except queue.Empty as e:
+                    pass
             else:
                 input = self._get_user_input()
                 role = "You"
@@ -178,6 +192,9 @@ class Game():
                     self._chat_queue.put(input)
                             
             last_chara_reply = self.__apply_movement()
+            
+            if last_chara_reply != "" and self.ai_opponent_enabled:
+                self.chara_reply_queue.put(last_chara_reply)
             
             self.chat_window.update()
             running = not self.chat_window.is_quit
@@ -217,10 +234,16 @@ class Game():
         return user_input
     
     
-    def __get_ai_opponent_response(self, chara_reply):
-        opponent_input_message = self.chatGPT_opponent.get_movement_message(maze=self.maze, current_pos=self.player.currentPosition, end_pos=self.maze[2], chara_response=chara_reply)
+    def __get_ai_opponent_response(self, sys_prompt_solve_maze, sys_prompt_answer):
+        chatGPT_opponent = ChatGPT_Opponent(CONFIG_FILE_NAME, GPT_MODEL, sys_prompt_solve_maze, sys_prompt_answer)
         
-        return opponent_input_message
+        while not self._gameOver_event.is_set():
+            try:
+                chara_reply = self.chara_reply_queue.get(False)
+                opponent_input_message = chatGPT_opponent.get_movement_message(maze=self.maze, current_pos=self.player.currentPosition, end_pos=self.maze[2], chara_response=chara_reply)
+                self._ai_opponent_queue.put(opponent_input_message)
+            except queue.Empty as e:
+                pass
     
 
     def __move_until_wall(self, mVector: list[int]):
@@ -603,7 +626,10 @@ class Game():
         """
         # Ending the game to finish chatGPT's thread
         self._gameOver_event.set()
+        
         self._chatGPT_thread.join()
+        self.ai_opponent_thread.join()
+        
         self._gameOver_event.clear()
         
         self.chatgpt = ChatGPT(self._apiClient)
@@ -614,3 +640,9 @@ class Game():
                                                 "prompt"    : self.prompt[1]
                                                 })
         self._chatGPT_thread.start()
+        
+        self.ai_opponent_thread = threading.Thread(target=self.__get_ai_opponent_response, kwargs={
+                "sys_prompt_solve_maze"     :   "",
+                "sys_prompt_answer"         :   ""
+            })
+        self.ai_opponent_thread.start()
