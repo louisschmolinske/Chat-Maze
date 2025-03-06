@@ -4,11 +4,11 @@ from ChatGPT_Client import ApiClientCreator
 
 class ChatGPT_Opponent():
     
-    def __init__(self, config_file, chatgpt_model):
+    def __init__(self, config_file, chatgpt_model, sys_prompt_maze_solver, sys_prompt_character_engagement):
         api_client = ApiClientCreator(config_file)
         self.chatgpt_maze_solver = ChatGPT(api_client)
-        self.sys_prompt_maze_solver = ""
-        self.sys_prompt_character_engagement = ""
+        self.sys_prompt_maze_solver = sys_prompt_maze_solver
+        self.sys_prompt_character_engagement = sys_prompt_character_engagement
         self.model = chatgpt_model
     
     
