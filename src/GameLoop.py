@@ -118,14 +118,7 @@ class Game():
         self.chatgpt = ChatGPT(self._apiClient)
         
         
-        if self.ai_opponent_enabled:
-            self._ai_opponent_queue = queue.Queue()
-            self.chara_reply_queue = queue.Queue()
-            self.ai_opponent_thread = threading.Thread(target=self.__get_ai_opponent_response, kwargs={
-                "sys_prompt_solve_maze"     :   "",
-                "sys_prompt_answer"         :   ""
-            })
-            self.ai_opponent_thread.start()
+        
         
         # Print welcome message by initializing CommandHandler
         self._commandHandler = Command(self)
@@ -151,6 +144,15 @@ class Game():
             "chatgpt"   : self.chatgpt,
             "prompt"    : self.prompt[1]
         })
+        
+        if self.ai_opponent_enabled:
+            self._ai_opponent_queue = queue.Queue()
+            self.chara_reply_queue = queue.Queue()
+            self.ai_opponent_thread = threading.Thread(target=self.__get_ai_opponent_response, kwargs={
+                "sys_prompt_solve_maze"     :   "",
+                "sys_prompt_answer"         :   ""
+            })
+            self.ai_opponent_thread.start()
         
         self._chatGPT_thread.start()
 
