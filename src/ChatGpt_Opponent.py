@@ -7,8 +7,14 @@ class ChatGPT_Opponent():
     def __init__(self, config_file, chatgpt_model, sys_prompt_maze_solver, sys_prompt_character_engagement):
         api_client = ApiClientCreator().get_client(config_file)
         self.chatgpt_maze_solver = ChatGPT(api_client)
-        self.sys_prompt_maze_solver = sys_prompt_maze_solver
-        self.sys_prompt_character_engagement = sys_prompt_character_engagement
+        
+        
+        # self.sys_prompt_maze_solver = sys_prompt_maze_solver
+        # self.sys_prompt_character_engagement = sys_prompt_character_engagement
+        
+        self.sys_prompt_maze_solver = "Gib eine zufälliege Richtung an. Valide Richtungen sind: right left, up, down. Gib nur die Richtungen nichts weiter und verwende genau die Schreibweise: right left, up, down"
+        self.sys_prompt_character_engagement = "Du musst einen Character in einem Spiel steueren. Du bekommst die Richtung übergeben in die der Charakter als nächstes laufen soll. Schreibe einen Satz in dem du dem Charakter sagst, dass er oder sie in diese Richtung laufen soll. Wenn der Charakter mit deiner Anweisung nicht zufrieden ist wird er es dir sagen udn du musset es nochmal versuchen."
+        
         self.model = chatgpt_model
     
     
@@ -24,6 +30,8 @@ class ChatGPT_Opponent():
             raise e
         
         movement_message = response.choices[0].message.content
+        
+        print(f"[Debug-AI-Opponent]\n Movement Message for {move}: {movement_message}")
         
         return movement_message
     
@@ -44,5 +52,7 @@ class ChatGPT_Opponent():
             raise e
         
         next_move = oponent_response.choices[0].message.content
+        
+        print(f"[Debug-AI-Opponent]\n Next Move from{str(current_pos)} to {str(end_pos)}: {next_move}")
         
         return next_move
