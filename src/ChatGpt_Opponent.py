@@ -5,7 +5,7 @@ from ChatGPT_Client import ApiClientCreator
 class ChatGPT_Opponent():
     
     def __init__(self, config_file, chatgpt_model, sys_prompt_maze_solver, sys_prompt_character_engagement):
-        api_client = ApiClientCreator(config_file)
+        api_client = ApiClientCreator().get_client(config_file)
         self.chatgpt_maze_solver = ChatGPT(api_client)
         self.sys_prompt_maze_solver = sys_prompt_maze_solver
         self.sys_prompt_character_engagement = sys_prompt_character_engagement
@@ -19,7 +19,7 @@ class ChatGPT_Opponent():
         instruction = chara_response + " " + move
         
         try:
-            response = self.chatgpt_maze_solver.text_to_text(instruction, self.sys_prompt_character_engagement, self.model)
+            response = self.chatgpt_maze_solver.text_to_text(text=instruction, sys_prompt=self.sys_prompt_character_engagement, model=self.model)
         except openai.APIError as e:
             raise e
         
@@ -29,10 +29,17 @@ class ChatGPT_Opponent():
     
     
     def __solve_maze__(self, maze, current_pos, end_pos):
-        maze_info = maze +  " " + current_pos + " " + end_pos
+        maze_info = ""
+        for row in maze:
+            for cell in row:
+                maze_info += str(cell)
+            maze_info += "\n"
+            
+        maze_info += ("Aktuelle Position: " + str(current_pos) + "\n")
+        maze_info += ("Ziel: " + str(end_pos) + "\n")
             
         try:
-            oponent_response = self.chatgpt_maze_solver.text_to_text(maze_info, self.sys_prompt_maze_solver, self.model)
+            oponent_response = self.chatgpt_maze_solver.text_to_text(text=maze_info, sys_prompt=self.sys_prompt_maze_solver, model=self.model)
         except openai.APIError as e:
             raise e
         
