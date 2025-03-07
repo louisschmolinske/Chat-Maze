@@ -1,5 +1,6 @@
 from Colors import Colors
 import pygame
+import textwrap
 import sys
 
 class Screen():
@@ -12,8 +13,8 @@ class Screen():
 
     # A dict to store a notification message
     NOTE = {
-        'TEXT': None,
-        'POSITION': None,
+        'TEXT': [],
+        'POSITION': (),
         'BOUND_RECT': None,
         'BACKGROUND_COLOR': Colors.GREY.value,
         'BOUND_COLOR': Colors.PINK.value
@@ -97,30 +98,50 @@ class Screen():
 
         Args:
             line (str): The text to save.
-            pos (tuple[int]): The point to show the text at.
-                Note: the text will be centered around this point.
+            pos (tuple[int]): The center point of the text.
         """
 
         self._is_notified = True
 
-        # TODO: textwrap and multiline notes
+        lines = []
 
-        text = self.base_font.render(line, True, self.DEFAULT_TEXT_COLOR)
+        wrapped_text = textwrap.wrap(line, self.NOTE_LINE_LENGTH)
+        bound_rect = pygame.Rect(
+            0,
+            0,
+            0,
+            0.1 * self.TEXTBOX_HEIGHT
+        )
 
-        # Shifting text's center to the given point
+        # Stretching the bound rect to fit the lines
+        for wrapped_line in wrapped_text:
+            rendered_text = self.base_font.render(wrapped_line, True, self.DEFAULT_TEXT_COLOR)
+
+            bound_rect.width = max(bound_rect.width, rendered_text.get_width())
+            bound_rect.height += rendered_text.get_height()
+
+            lines.append(rendered_text)
+
+        # Adding the finish line with a hint to close the notification's window
+        end_line = self.base_font.render('[Leertaste] um fortzufahren',
+                                         True,
+                                         self.DEFAULT_TEXT_COLOR)
+        
+        bound_rect.width = max(bound_rect.width, end_line.get_width())
+        bound_rect.height += 2 * end_line.get_height()
+
+        lines.append(end_line)
+
+        # Adjusting text's first line's position to the given point
         # Note: the coords are considered to begin at the top-left corner
-        text_pos = (pos[0] - text.get_width() / 2, pos[1] - text.get_height() / 2)
-
-        # Adjusting the text's bound rect's properties
-        bound_rect = text.get_rect()
-
-        bound_rect.x = text_pos[0] - self.CHAR_WIDTH
-        bound_rect.y = text_pos[1] - 0.025 * self.TEXTBOX_HEIGHT
+        text_pos = (pos[0], pos[1] - bound_rect.height / 2)
+        # and adjusting bound rect's properties
+        bound_rect.x = pos[0] - bound_rect.width / 2 - self.CHAR_WIDTH
+        bound_rect.y = pos[1] - bound_rect.height / 2 - 0.025 * self.TEXTBOX_HEIGHT
         bound_rect.width += 2 * self.CHAR_WIDTH
-        bound_rect.height += 0.075 * self.TEXTBOX_HEIGHT
 
         # Saving the notification
-        self.NOTE['TEXT'] = text
+        self.NOTE['TEXT'] = lines
         self.NOTE['POSITION'] = text_pos
         self.NOTE['BOUND_RECT'] = bound_rect
     def remove_note(self):
@@ -141,8 +162,21 @@ class Screen():
                          self.NOTE['BOUND_RECT'],
                          2)
         # And finally the notification's text
-        self._window.blit(self.NOTE['TEXT'],
-                          self.NOTE['POSITION'])
+        lines = self.NOTE['TEXT']
+        start_pos = self.NOTE['POSITION']
+        for i in range(len(lines) - 1):
+            # Centering each line horizontally around the start point
+            # and shifting it downwards
+            blit_pos = (start_pos[0] - lines[i].get_width() / 2,
+                        start_pos[1] + i * self.TEXTBOX_HEIGHT)
+            self._window.blit(lines[i], blit_pos)
+        
+        # Drawing the last line
+        end_line = lines[len(lines) - 1]
+        # Leaving one line space to the last one
+        blit_pos = (start_pos[0] - end_line.get_width() / 2,
+                    start_pos[1] + (len(lines)) * self.TEXTBOX_HEIGHT)
+        self._window.blit(end_line, blit_pos)
 
     def close(self):
         """
