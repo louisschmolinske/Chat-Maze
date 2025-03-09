@@ -89,9 +89,11 @@ class ChatScreen(Screen):
                 # Blocking every input while a notification's shown
                 if (key != pygame.K_SPACE):
                     break
-                # If notification's been closed, skip this iteration
+                # If notification's been closed, remove it from the list
+                self.NOTES.pop(0)
+                self._is_notified = len(self.NOTES) != 0
+                # and skip this iteration
                 # to avoid adding a space straight to the input
-                self._is_notified = False
                 continue
 
             if pressed_button.mod and key == pygame.KMOD_LCTRL and key== pygame.K_SPACE:

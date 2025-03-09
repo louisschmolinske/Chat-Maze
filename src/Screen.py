@@ -11,14 +11,8 @@ class Screen():
 
     DEFAULT_TEXT_COLOR = Colors.WHITE.value
 
-    # A dict to store a notification message
-    NOTE = {
-        'TEXT': [],
-        'POSITION': (),
-        'BOUND_RECT': None,
-        'BACKGROUND_COLOR': Colors.GREY.value,
-        'BOUND_COLOR': Colors.PINK.value
-    }
+    # A list to store multiple notes
+    NOTES = []
     # Amount of chars of a single notification's line
     NOTE_LINE_LENGTH = 60
 
@@ -141,29 +135,37 @@ class Screen():
         bound_rect.width += 2 * self.CHAR_WIDTH
 
         # Saving the notification
-        self.NOTE['TEXT'] = lines
-        self.NOTE['POSITION'] = text_pos
-        self.NOTE['BOUND_RECT'] = bound_rect
-    def remove_note(self):
+        note = {
+            'TEXT': lines,
+            'POSITION': text_pos,
+            'BOUND_RECT': bound_rect,
+            'BACKGROUND_COLOR': Colors.GREY.value,
+            'BOUND_COLOR': Colors.PINK.value
+        }
+        self.NOTES.append(note)
+    def remove_notes(self):
         """
-        Resets the note's placeholder and disables it's showing.
+        Resets the note's list and disables their's showing.
         """
 
-        self.add_note('No text here :3', (self._res_x / 2, self._res_y / 2))
+        self.NOTES.clear()
         self._is_notified = False
     def _draw_note_box(self):
+        # Getting the first note on the list
+        note = self.NOTES[0]
+
         # Drawing background rect
         pygame.draw.rect(self._window,
-                         self.NOTE['BACKGROUND_COLOR'],
-                         self.NOTE['BOUND_RECT'])
+                         note['BACKGROUND_COLOR'],
+                         note['BOUND_RECT'])
         # Drawing the bound of the box
         pygame.draw.rect(self._window,
-                         self.NOTE['BOUND_COLOR'],
-                         self.NOTE['BOUND_RECT'],
+                         note['BOUND_COLOR'],
+                         note['BOUND_RECT'],
                          2)
         # And finally the notification's text
-        lines = self.NOTE['TEXT']
-        start_pos = self.NOTE['POSITION']
+        lines = note['TEXT']
+        start_pos = note['POSITION']
         for i in range(len(lines) - 1):
             # Centering each line horizontally around the start point
             # and shifting it downwards
