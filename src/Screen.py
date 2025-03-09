@@ -86,20 +86,22 @@ class Screen():
             flags= 0,
             display= monitor_number)
         
-    def add_note(self, line : str, pos : tuple[int]):
+    def add_note(self, line : str, pos : tuple[int], line_len : int):
         """
         Saves a note to show at the given point.
 
         Args:
             line (str): The text to save.
             pos (tuple[int]): The center point of the text.
+            line_len (int): The amount of chars in a single line.
         """
 
         self._is_notified = True
 
         lines = []
 
-        wrapped_text = textwrap.wrap(line, self.NOTE_LINE_LENGTH)
+        line_len = line_len if (line_len != -1) else self.NOTE_LINE_LENGTH
+        wrapped_text = textwrap.wrap(line, line_len)
         bound_rect = pygame.Rect(
             0,
             0,
@@ -125,6 +127,12 @@ class Screen():
         bound_rect.height += 2 * end_line.get_height()
 
         lines.append(end_line)
+
+        # Centering note's coords, if specified
+        if (pos[0] == -1):
+            pos = (self._res_x / 2, pos[1])
+        if (pos[1] == -1):
+            pos = (pos[0], self._res_y / 2)
 
         # Adjusting text's first line's position to the given point
         # Note: the coords are considered to begin at the top-left corner

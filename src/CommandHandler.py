@@ -137,7 +137,25 @@ class Command():
         except OSError as e: 
             print("There was an Error while reading a File")
             print(e)
+    def _load_notes(self):
+        """
+        Loads and adds pre-defined guiding notes to the chat and maze screen.
+        """
         
+        notes = {}
+        # Reading the file with notes
+        file_guide_texts = Path(__file__).parent / "assets" / "guide_texts.json"
+        file_guide_texts.resolve()
+        with open(file_guide_texts) as json_file:
+            notes = json.load(json_file)
+        # and adding them to the chat screen
+        for key in notes.keys():
+            for i in range(len(notes[key])):
+                self.game.chat_window.add_note(notes[key][i][0],
+                                               notes[key][i][1],
+                                               notes[key][i][2])
+
+
     def __get_help_txt_from_chatgpt(self):
         
         message = self.game.chatgpt.construct_message(userInput=self.game.prompt, system_prompt=self.help_prompt)

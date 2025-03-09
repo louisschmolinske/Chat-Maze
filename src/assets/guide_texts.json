@@ -1,0 +1,45 @@
+{
+    "CHAT_UI": [
+        [
+            "Das ist dein Chatfenster, wo du mit deiner Figur interagieren kannst. Hier werden sowohl deine als auch die Nachrichten der Figur angezeigt, sowie zusätzliche Systemnachrichten.",
+            [-1, -1],
+            -1
+        ],
+        [
+            "Deine Nachrichten kommen immer auf der rechten Seite vor.",
+            [350, 200],
+            30
+        ],
+        [
+            "Alle andere dagegen auf der linken.",
+            [900, 450],
+            35
+        ]
+    ],
+    "MOVES": [
+        [
+            "moving_explanation",
+            [-1, -1],
+            -1
+        ]
+    ],
+    "CHARACTERS": [
+        [
+            "interacting_with_chars",
+            [1000, -1],
+            -1
+        ]
+    ],
+    "MAZE_UI": [
+        [
+            "maze_ui_text_1",
+            [350, -1],
+            -1
+        ],
+        [
+            "maze_ui_text_2",
+            [-1, -1],
+            -1
+        ]
+    ]
+}
