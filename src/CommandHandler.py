@@ -60,12 +60,13 @@ class Command():
     
     
     def __newgame(self):
+        self.__clear()
         self.__print_welcome_message()
         self.game.reset()
-        self.game.chat_window.add_message(self.start_txt)
         
     
     def __restart(self):
+        self.__clear()
         self.game.restart()
 
 

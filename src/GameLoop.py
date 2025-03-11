@@ -193,7 +193,10 @@ class Game():
         self._chatGPT_thread.join()
         self.chat_window.close()
 
-        self._maze_window_queue.put((self.player, self.maze, self._gameStats[1][1], self.chat_window.is_quit))
+        self._maze_window_queue.put((self.player,
+                                     self.maze,
+                                     self._gameStats[1][1],
+                                     self.chat_window.is_quit))
 
 
     def __move_until_wall(self, mVector: list[int]):
@@ -239,8 +242,11 @@ class Game():
             
             self.player.move(mVector)
             # * The maze and player are displayed on separate Process
-            # * bcs of pygame for now :)
-            self._maze_window_queue.put((self.player, self.maze, self._gameStats[1][1], self.chat_window.is_quit))
+            # * bcs of pygame :)
+            self._maze_window_queue.put((self.player,
+                                         self.maze,
+                                         self._gameStats[1][1],
+                                         self.chat_window.is_quit))
 
             time.sleep(0.3)
         
@@ -562,10 +568,15 @@ class Game():
         Returns:
             None : Doesn't return any value.
         """
-        self._gameStats = self._gameHandler.get_game_stats()      #[[(active)maze], [debuffDuration, renderDistance, rotationCounter]]
+        
+        #[[(active)maze], [debuffDuration, renderDistance, rotationCounter]]
+        self._gameStats = self._gameHandler.get_game_stats()
         self.maze = self._gameStats[0]
 
-        self._maze_window_queue.put((self.player, self.maze, self._gameStats[1][1], self.chat_window.is_quit))
+        self._maze_window_queue.put((self.player,
+                                     self.maze,
+                                     self._gameStats[1][1],
+                                     self.chat_window.is_quit))
 
 
     def __clear_queues(self):
