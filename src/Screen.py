@@ -13,6 +13,8 @@ class Screen():
 
     # A list to store multiple notes
     NOTES = []
+    NOTE_BACKGROUND = Colors.GREY.value
+    NOTE_BOUND_COLOR = Colors.PINK.value
     # Amount of chars of a single notification's line
     NOTE_LINE_LENGTH = 60
 
@@ -149,8 +151,8 @@ class Screen():
             'TEXT': lines,
             'POSITION': text_pos,
             'BOUND_RECT': bound_rect,
-            'BACKGROUND_COLOR': Colors.GREY.value,
-            'BOUND_COLOR': Colors.PINK.value
+            'BACKGROUND_COLOR': self.NOTE_BACKGROUND,
+            'BOUND_COLOR': self.NOTE_BOUND_COLOR
         }
         self.NOTES.append(note)
     def remove_notes(self):
