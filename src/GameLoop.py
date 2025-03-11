@@ -448,7 +448,26 @@ class Game():
         self.__update_game_stats()
         self.prompt = self._gameHandler.prompt
 
-        self.__stop_idle()
+        # Showing session's info to the user
+        self.chat_window.add_message(f'Lade das Maze: {self._gameHandler._startMazePreset}', 'System')
+        self.chat_window.update()
+        time.sleep(2)
+        self.chat_window.add_message(f'In dieser Runde spielst du mit: {self.player.name}', 'System')
+        self.chat_window.update()
+        time.sleep(3)
+
+        # Why not (。・ω・。)
+        good_luck_message = 'Viel Spass!'
+        if (self._gameHandler._difficulty == 'HARD'):
+            good_luck_message = 'Viel Erfolg.'
+        if (self._gameHandler._startMazePreset == 'maze_3.3'):
+            good_luck_message = '[ ]'
+
+        self.chat_window.add_message(good_luck_message, 'System')
+        self.chat_window.update()
+        time.sleep(2)
+
+        # Clearing the chat
         self.chat_window.clear_chat()
         # and loading the tutorial if requested
         if (is_guide_required):
