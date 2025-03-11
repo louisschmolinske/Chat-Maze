@@ -382,32 +382,69 @@ class Game():
         Returns:
             None : Doesn't return any value.
         """
+
+        # Asking for a difficulty
         options = ["TEST", "EASY", "NORMAL", "HARD"]
-        self.chat_window.add_message("Please choose a difficulty: EASY, NORMAL, HARD",
-                                     "System")
+        self.chat_window.add_message('Wähle dein Schwierigkeitsgrad aus: [E]ASY, [N]ORMAL, [H]ARD',
+                                     'System')
         level = ""
-        
         while level == "":
             self.chat_window.update()
-            level = self.chat_window.get_user_input().upper()
+            user_input = self.chat_window.get_user_input()
             
             # Drawing idle frame (maze)
             self.__run_idle()
             
-            if level == "":
+            if (user_input == ""):
                 continue
-            if not level in options:
-                self.chat_window.add_message("A valid one, please.", "System")
-                level = ""
-                print(f"<{level}>")
-        
+            
+            # Showing user's input and validating it
+            self.chat_window.add_message(user_input, 'You')
+            level = user_input.upper()
+            
+            if (len(level) == 1):
+                for option in options:
+                    if (level[0] == option[0]):
+                        level = option
+                        break
+            if (level in options):
+                break
+
+            self.chat_window.add_message('Einen gültigen bitte -_- (den 1. Buchstaben einzugeben reicht): [E]ASY, [N]ORMAL, [H]ARD.',
+                                         'System')
+            level = ""
+
+        print(f'Difficulty: <{level}>')
+
+        # Asking for a tutorial
+        self.chat_window.add_message('Willst du eine kurze Anleitung anschauen?   [J]a | [N]ein',
+                                     'System')
+        guide = ''
+        while guide == '':
+            self.chat_window.update()
+            guide = self.chat_window.get_user_input()
+            
+            # Drawing idle frame (maze)
+            self.__run_idle()
+        # Showing user's input and processing it
+        self.chat_window.add_message(guide, 'You')
+        self.chat_window.update()
+
+        is_guide_required = guide[0].upper() == 'J'
+        print(f'Guide required: <{is_guide_required}>')
+
+        # Stopping idle animation
+        self.__stop_idle()
+        # Preparing the game
         self._gameHandler.set_level(self.player, level)
         self.__update_game_stats()
         self.prompt = self._gameHandler.prompt
 
         self.__stop_idle()
         self.chat_window.clear_chat()
-        
+        # and loading the tutorial if requested
+        if (is_guide_required):
+            self._commandHandler.show_guide('LOAD_ALL')
        
     def __get_chatgpt_response(self, chatgpt, prompt):
         """
