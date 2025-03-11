@@ -86,11 +86,12 @@ class Screen():
             flags= 0,
             display= monitor_number)
         
-    def add_note(self, line : str, pos : tuple[int], line_len : int):
+    def add_note(self, note_id : str, line : str, pos : tuple[int], line_len : int):
         """
         Saves a note to show at the given point.
 
         Args:
+            note_id (str) : The id of a note.
             line (str): The text to save.
             pos (tuple[int]): The center point of the text.
             line_len (int): The amount of chars in a single line.
@@ -144,6 +145,7 @@ class Screen():
 
         # Saving the notification
         note = {
+            'ID': note_id,
             'TEXT': lines,
             'POSITION': text_pos,
             'BOUND_RECT': bound_rect,

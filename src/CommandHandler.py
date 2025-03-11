@@ -137,7 +137,7 @@ class Command():
         except OSError as e: 
             print("There was an Error while reading a File")
             print(e)
-    def _load_notes(self):
+    def _load_notes(self, code : str = 'LOAD'):
         """
         Loads and adds pre-defined guiding notes to the chat and maze screen.
         """
@@ -151,7 +151,9 @@ class Command():
         # and adding them to the chat screen
         for key in notes.keys():
             for i in range(len(notes[key])):
-                self.game.chat_window.add_note(notes[key][i][0],
+                note_id = f'{key}_{i + 1}'
+                self.game.chat_window.add_note(note_id,
+                                               notes[key][i][0],
                                                notes[key][i][1],
                                                notes[key][i][2])
 
