@@ -10,6 +10,7 @@ class Command():
         self.info_txt = "This is a info text, it texts infos"
         self.command_list = "This is a help texts , it texts helps"
         self.help_txt = {"placeholder" : "This is a help text, it texts helps"}
+        self.guide_txt = "Text to show, if user requested a guide w/o selecting an option at the beginning xd"
         self.welcome_txt = "Text to show at the start"
         self.start_txt = "Text to show after a game has started"
         self.end_txt = "Text to show after a game is finished"
@@ -19,6 +20,7 @@ class Command():
         self.__get_command_txt_from_json()
         
         self.commands = {
+            "/guide"     :   self.show_guide_messages,
             "/help"      :   self.__help,
             "/info"      :   self.__info,
             "/newgame"   :   self.__newgame,
@@ -65,7 +67,25 @@ class Command():
     
     def __restart(self):
         self.game.restart()
+
+
     def show_guide_messages(self, note_id : str = 'blank'):
+        """
+        Adds pre-loaded guide messages related to the note with
+        given note_id. If no guide option was selected, shows the
+        default message instead.
+
+        Args:
+            note_id (str): The id of a note to show messages for.
+                If invalid id is given, returns w/o doing anything.
+                ('blank' by default).
+        """
+
+        # If user hasn't selected the option, show the default message
+        if (self.guide_txt != ''):
+            self.game.chat_window.add_message(self.guide_txt, 'System')
+            return
+
         if (not note_id in self._guide_messages.keys()):
             return
         
@@ -140,6 +160,7 @@ class Command():
                 self.info_txt = data["info_text"]
                 self.command_list = data["command_list"]
                 self.help_txt = data["help_text"]
+                self.guide_txt = data["guide_text"]
                 self.welcome_txt = data["welcome_text"]
                 self.start_txt = data["start_text"]
                 self.end_txt = data["end_text"]
@@ -164,6 +185,7 @@ class Command():
                 (False by default).
         """
         
+        self.guide_txt = ''
         notes = {}
         # Reading the file with notes
         file_guide_texts = Path(__file__).parent / "assets" / "guide_texts.json"
