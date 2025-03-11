@@ -118,8 +118,6 @@ class Game():
         self._maze_window_queue.put((self.player, self.maze, 17, self.chat_window.is_quit))
 
         self.__choose_difficulty()
-        # Print start message
-        self._commandHandler.execute("__/start")
         
         self.prompt = self._gameHandler.prompt               # [name, promptLine]
         self._gameStats = self._gameHandler.get_game_stats() # [[(active)maze], [debuffDuration, renderDistance, rotationCounter]]
@@ -175,6 +173,9 @@ class Game():
             
             if not mVector in [[0, 0], [-1, -1]]:
                 self.__move_until_wall(mVector)
+
+            if (len(self.chat_window.NOTES) != 0):
+                self._commandHandler.show_guide_messages(self.chat_window.NOTES[0]['ID'])
 
             self.__update_game_stats()
 
@@ -375,8 +376,9 @@ class Game():
        
     def __choose_difficulty(self):
         """
-        Lets the user choose the next difficulty and start a new game.\n
-        The choice is given to GameHandler instance to receive\n
+        Lets the user choose the next difficulty and start a new game
+        whether with a tutorial or not.
+        The choice is given to GameHandler instance to receive
         a ChatGPT prompt and selected maze.
 
         Returns:
@@ -444,7 +446,10 @@ class Game():
         self.chat_window.clear_chat()
         # and loading the tutorial if requested
         if (is_guide_required):
-            self._commandHandler.show_guide('LOAD_ALL')
+            self._commandHandler.load_notes(load_messages= True)
+        else:
+            # otherwise showing the default start message
+            self._commandHandler.execute('__/start')
        
     def __get_chatgpt_response(self, chatgpt, prompt):
         """

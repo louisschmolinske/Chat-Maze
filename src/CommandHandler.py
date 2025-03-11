@@ -33,6 +33,9 @@ class Command():
             "__/finish"  :   self.__print_end_message
         }
         
+        # A placeholder for guide's preview's messages
+        self._guide_messages = {}
+
         self.__print_welcome_message()
         
     def execute(self, input):
@@ -62,9 +65,23 @@ class Command():
     
     def __restart(self):
         self.game.restart()
-        self.game.chat_window.add_message(self.start_txt)
-    
-    
+    def show_guide_messages(self, note_id : str = 'blank'):
+        if (not note_id in self._guide_messages.keys()):
+            return
+        
+        self.__clear()
+        for i in range(len(self._guide_messages[note_id])):
+            line = self._guide_messages[note_id][i][0]
+            author = self._guide_messages[note_id][i][1]
+
+            if (author == 'Player'):
+                author = self.game.player.name
+
+            self.game.chat_window.add_message(line, author)
+        
+        self._guide_messages.pop(note_id)
+
+
     def __clear(self):
         self.game.chat_window.clear_chat()
 
@@ -137,9 +154,14 @@ class Command():
         except OSError as e: 
             print("There was an Error while reading a File")
             print(e)
-    def _load_notes(self, code : str = 'LOAD'):
+    def load_notes(self, load_messages = False):
         """
         Loads and adds pre-defined guiding notes to the chat and maze screen.
+
+        Args:
+            load_messages (bool, optional):
+                An addition flag to load support messages for a guide.
+                (False by default).
         """
         
         notes = {}
@@ -156,6 +178,17 @@ class Command():
                                                notes[key][i][0],
                                                notes[key][i][1],
                                                notes[key][i][2])
+
+        # If notes've been loaded for the second time in a session,
+        # don't load the preview's messages
+        if (not load_messages):
+            return
+        
+        # Reading the file with notes' messages
+        file_guide_messages = Path(__file__).parent / "assets" / "guide_messages.json"
+        file_guide_messages.resolve()
+        with open(file_guide_messages) as json_file:
+            self._guide_messages = json.load(json_file)
 
 
     def __get_help_txt_from_chatgpt(self):
