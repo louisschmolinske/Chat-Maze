@@ -106,9 +106,11 @@ class GameHandler():
         self.maze = self._mazeGenerator.get_preset(self._startMazePreset)
         
         # Debuffing variables
-        self.debuffDuration = 0
-        self.renderDistance = 17
-        self.rotationCounter = 0
+        self.appliedDebuffs = {
+            "ROTATION": 0,
+            "BLINDNESS": [0, 17],
+            "INVISIBILITY": 0
+        }
         
         # Finish flag
         self.isGameOver = False        
@@ -233,7 +235,7 @@ class GameHandler():
         
         startSection = self._activeMazePreset[-1]
         # Stock player position (in non-rotated maze)
-        playerPosition = player.get_rotated_position(4 - self.rotationCounter);
+        playerPosition = player.get_rotated_position(4 - self.appliedDebuffs["ROTATION"]);
         
         # bridge = [target_section, start_point (active section), end_point]
         for bridge in graph[startSection]:
@@ -253,7 +255,7 @@ class GameHandler():
         if not sectionSwitched:
             return
         
-        for i in range(self.rotationCounter):
+        for i in range(self.appliedDebuffs["ROTATION"]):
             # Rotating target_section by same angle as start_section
             self.__maze_rotation(player= player, debuffApplied= False)
     
@@ -315,14 +317,18 @@ class GameHandler():
         Returns:
             None : Doesn't return any value.
         """
-        # A flag to avoid unnecessary debuff clearance
-        isDebuffExpired = self.debuffDuration == 1
+
+        # Flags to avoid unnecessary debuff clearance
+        isBlindnessExpired = self.appliedDebuffs["BLINDNESS"][0] == 1
+        isInvisExpired = self.appliedDebuffs["INVISIBILITY"] == 1
         
-        self.debuffDuration = max(0, self.debuffDuration - 1)
-        # Removing all temporary debuffs by expiring their duration
-        if isDebuffExpired:
-            
-            self.renderDistance = 17
+        self.appliedDebuffs["BLINDNESS"] = max(0, self.appliedDebuffs["BLINDNESS"][0] - 1)
+        self.appliedDebuffs["INVISIBILITY"] = max(0, self.appliedDebuffs["INVISIBILITY"] - 1)
+
+        # Removing expired temporary debuffs
+        if (isBlindnessExpired):
+            self.appliedDebuffs["BLINDNESS"][1] = 17
+        if (isInvisExpired):
             player.hide(False)
         
     def get_game_stats(self):
@@ -332,10 +338,11 @@ class GameHandler():
         
         Returns
         ----------
-            list[maze, [debuffDuration, renderDistance, rotationCounter]]
-                List of all by debuffs affected variables.
+            list[maze, dict[str : int]]
+                List with active maze and applied debuffs:
+                rotation, blindness and invisibility.
         """
-        return [self.maze, [self.debuffDuration, self.renderDistance, self.rotationCounter]]    
+        return [self.maze, self.appliedDebuffs]    
     
     def __maze_rotation(self, player: Player, debuffApplied: bool = True):
         """
@@ -353,7 +360,10 @@ class GameHandler():
             None : Doesn't return any value.
         """
         # Increment rotationCounter if debuff was applied
-        self.rotationCounter = (self.rotationCounter + 1) % 4 if debuffApplied else self.rotationCounter
+        if (debuffApplied):
+            self.appliedDebuffs["ROTATION"] = (self.appliedDebuffs["ROTATION"] + 1) % 4
+        
+        # and rotating the maze with the player one time
         self.maze = self._mazeGenerator.rotate_maze(self.maze)
         
         newPosition = player.get_rotated_position()
@@ -371,8 +381,8 @@ class GameHandler():
         Returns:
             None : Doesn't return any value.
         """
-        self.renderDistance = 4
-        self.debuffDuration = self._difficulty[2]
+        self.appliedDebuffs["BLINDNESS"][0] = self._difficulty[2]
+        self.appliedDebuffs["BLINDNESS"][1] = 4
     
     def __random_move(self, player: Player):
         """
@@ -426,7 +436,7 @@ class GameHandler():
             None : Doesn't return any value.
         """
         player.hide(True)
-        self.debuffDuration = self._difficulty[2]
+        self.appliedDebuffs["INVISIBILITY"] = self._difficulty[2]
     
     # endregion
     # region [End-, restart and idle states]
@@ -448,9 +458,11 @@ class GameHandler():
             None : Doesn't return any value.
         """
         # Removing debuffs
-        self.debuffDuration = 1
-        self.reduce_debuffs(player)
-        self.rotationCounter = 0
+        self.appliedDebuffs = {
+            "ROTATION": 0,
+            "BLINDNESS": [0, 17],
+            "INVISIBILITY": 0
+        }
         
         # Restarting active maze preset
         self._activeMazePreset = self._startMazePreset
