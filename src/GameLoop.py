@@ -103,7 +103,8 @@ class Game():
         
         self._gameHandler = GameHandler()
         # Setting start idle frame (maze)
-        self.maze = self._gameHandler.get_game_stats()[0]
+        self._gameStats = self._gameHandler.get_game_stats()
+        self.maze = self._gameStats[0]
         # and a timer for switching idle frames
         self._idleTimer = threading.Timer(self.maze[3], self.__switch_idle_frame)
         
@@ -115,12 +116,16 @@ class Game():
         
         self.player = Player(self.maze[1])
         self._maze_window_queue = game_data_queue
-        self._maze_window_queue.put((self.player, self.maze, 17, self.chat_window.is_quit))
+        self._maze_window_queue.put((self.player,
+                                     self._gameStats,
+                                     self.chat_window.is_quit))
 
         self.__choose_difficulty()
         
-        self.prompt = self._gameHandler.prompt               # [name, promptLine]
-        self._gameStats = self._gameHandler.get_game_stats() # [[(active)maze], [debuffDuration, renderDistance, rotationCounter]]
+        # [name, promptLine]
+        self.prompt = self._gameHandler.prompt
+        # [[(active)maze], debuffs[str : int]]
+        self._gameStats = self._gameHandler.get_game_stats()
         self.maze = self._gameStats[0]
         
         self.audio_mode = False
@@ -194,8 +199,7 @@ class Game():
         self.chat_window.close()
 
         self._maze_window_queue.put((self.player,
-                                     self.maze,
-                                     self._gameStats[1][1],
+                                     self._gameStats,
                                      self.chat_window.is_quit))
 
 
@@ -244,14 +248,13 @@ class Game():
             # * The maze and player are displayed on separate Process
             # * bcs of pygame :)
             self._maze_window_queue.put((self.player,
-                                         self.maze,
-                                         self._gameStats[1][1],
+                                         self._gameStats,
                                          self.chat_window.is_quit))
 
             time.sleep(0.3)
         
         # Stock player position (in non-rotated maze)
-        position = self.player.get_rotated_position(4 - self._gameStats[1][2])
+        position = self.player.get_rotated_position(4 - self._gameStats[1]["ROTATION"])
         # Console output of player position for debugging
         print(f"[Movement stopped]\nPlayer position: {position}")
 
@@ -588,13 +591,12 @@ class Game():
             None : Doesn't return any value.
         """
         
-        #[[(active)maze], [debuffDuration, renderDistance, rotationCounter]]
+        #[[(active)maze], appliedDebuffs[str : int or int[]]]
         self._gameStats = self._gameHandler.get_game_stats()
         self.maze = self._gameStats[0]
 
         self._maze_window_queue.put((self.player,
-                                     self.maze,
-                                     self._gameStats[1][1],
+                                     self._gameStats,
                                      self.chat_window.is_quit))
 
 

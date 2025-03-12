@@ -14,9 +14,8 @@ def display_maze(game_data_queue : multiprocessing.Queue):
     maze_window = MazeScreen()
 
     running = True
-    render_distance = 17
     while (running):
-        maze_window.update(render_distance)
+        maze_window.update()
 
         running = not maze_window.is_quit
 
@@ -24,10 +23,14 @@ def display_maze(game_data_queue : multiprocessing.Queue):
             continue
 
         data = game_data_queue.get()
+        # Shared player's instance from GameLoop
         maze_window.player = data[0]
-        maze_window.maze = data[1]
-        render_distance = data[2]
-        running = not data[3]
+        # _gameStats from GameLoop
+        maze_window.maze = data[1][0]
+        maze_window.APPLIED_DEBUFFS['BLINDNESS'] = data[1][1]['BLINDNESS']
+        maze_window.APPLIED_DEBUFFS['INVISIBILITY'] = data[1][1]['INVISIBILITY']
+        # ChatScreen's is_quit
+        running = not data[2]
     
     maze_window.close()
 

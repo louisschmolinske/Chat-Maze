@@ -8,6 +8,12 @@ class MazeScreen(Screen):
     MATRIX_SIZE = (16, 16)
     CELL_BORDER = 2
 
+    # The list of currently active timed debuffs
+    APPLIED_DEBUFFS = {
+        'BLINDNESS': [0, 17],
+        'INVISIBILITY': 0
+    }
+
     def __init__(self, monitor_number : int = 0):
         # Initializing pygame
         super().__init__(caption= "Chat_Leap: Maze",
@@ -29,15 +35,21 @@ class MazeScreen(Screen):
         self.maze = None
         self.player = None
     
-    def update(self, render_distance : int = 17):
+    def update(self):
         if (len(pygame.event.get(pygame.QUIT)) != 0):
             self.is_quit = True
             return
 
         # Clearing the screen
         self._window.fill(Colors.BLACK.value)
+
         # Drawing the maze
-        self._draw_maze(render_distance)
+        self._draw_maze()
+
+        # TODO: Add debuffs' box
+        # TODO: Add characters' hints' box
+        # TODO: Add rules' box
+
         # Showing notification if needed
         if (self._is_notified):
             self._draw_note_box()
@@ -45,7 +57,7 @@ class MazeScreen(Screen):
         # and showing the updated screen
         pygame.display.flip()
 
-    def _draw_maze(self, render_distance : int = 17):
+    def _draw_maze(self):
         """Draws the entire maze with the player and applied render distance.
 
         Args:
@@ -68,6 +80,8 @@ class MazeScreen(Screen):
         # Checking, if player and maze were handed over
         if (self.player or self.maze) == None:
             return
+
+        render_distance = self.APPLIED_DEBUFFS["BLINDNESS"][1]
 
         # Iterating through every field in maze
         for y in range(16):
