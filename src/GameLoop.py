@@ -449,10 +449,8 @@ class Game():
 
         # Stopping idle animation
         self.__stop_idle()
-        # Preparing the game
+        # Setting the session
         self._gameHandler.set_level(self.player, level)
-        self.__update_game_stats()
-        self.prompt = self._gameHandler.prompt
 
         # Showing session's info to the user
         self.chat_window.add_message(f'Lade das Maze: {self._gameHandler._startMazePreset}', 'System')
@@ -472,6 +470,10 @@ class Game():
         self.chat_window.add_message(good_luck_message, 'System')
         self.chat_window.update()
         time.sleep(2)
+
+        # Preparing the game
+        self.__update_game_stats()
+        self.prompt = self._gameHandler.prompt
 
         # Clearing the chat
         self.chat_window.clear_chat()
