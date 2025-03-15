@@ -322,7 +322,7 @@ class GameHandler():
         isBlindnessExpired = self.appliedDebuffs["BLINDNESS"][0] == 1
         isInvisExpired = self.appliedDebuffs["INVISIBILITY"] == 1
         
-        self.appliedDebuffs["BLINDNESS"] = max(0, self.appliedDebuffs["BLINDNESS"][0] - 1)
+        self.appliedDebuffs["BLINDNESS"][0] = max(0, self.appliedDebuffs["BLINDNESS"][0] - 1)
         self.appliedDebuffs["INVISIBILITY"] = max(0, self.appliedDebuffs["INVISIBILITY"] - 1)
 
         # Removing expired temporary debuffs
@@ -463,6 +463,7 @@ class GameHandler():
             "BLINDNESS": [0, 17],
             "INVISIBILITY": 0
         }
+        player.isHidden = False
         
         # Restarting active maze preset
         self._activeMazePreset = self._startMazePreset

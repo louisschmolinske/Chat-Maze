@@ -39,7 +39,7 @@ class ChatScreen(Screen):
         # A flag to trigger chars' removal
         self._on_backspace = False
         # And additional timeout for a single backspace tip
-        self._backspace_timeout = 0.045
+        self._backspace_timeout = 0.06
         # A flag to trigger user's audio recording
         self.is_record_pressed = False
 
@@ -116,16 +116,16 @@ class ChatScreen(Screen):
             if (key == pygame.K_BACKSPACE):
                 self._on_backspace = False
                 # Resetting first backspace timeout
-                self._backspace_timeout = 0.045
+                self._backspace_timeout = 0.06
                 # Swapping backspace cursor with input's one
                 self.user_text = self.user_text[:-len(self.BACKSPACE_CURSOR)] + self.INPUT_CURSOR
                 continue
 
         # Removing a char, if backspace is pressed
         if (self._on_backspace):
-            self._remove_input_char()
             time.sleep(0.09 + self._backspace_timeout)
             self._backspace_timeout = 0
+            self._remove_input_char()
 
     def _add_input_char(self, char : str):
         # Replacing the cursor with the char
@@ -221,7 +221,8 @@ class ChatScreen(Screen):
                         # by the part of initial input's rect
                         + self.TEXTBOX_HEIGHT / 4
                         # and by the amount of displayed lines
-                        + input_lines_count * self.TEXTBOX_HEIGHT)
+                        + input_lines_count * self.TEXTBOX_HEIGHT
+                        - 2)
             # and drawing it
             self._draw_text_line(line, line_pos, self.DEFAULT_TEXT_COLOR)
 

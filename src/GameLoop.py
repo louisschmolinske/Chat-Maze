@@ -175,15 +175,17 @@ class Game():
             
             if mVector == [-1, -1]:
                 self.__rough_request_debuff()
+                self.__update_game_stats()
             
             if not mVector in [[0, 0], [-1, -1]]:
                 self.__move_until_wall(mVector)
+                self.__update_game_stats()
 
             if (len(self.chat_window.NOTES) != 0):
                 self._commandHandler.show_guide_messages(self.chat_window.NOTES[0]['ID'])
-
-            self.__update_game_stats()
-
+        
+        # Final update to close maze window
+        self.__update_game_stats()
 
     def close(self):
         """

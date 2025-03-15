@@ -48,9 +48,9 @@ class Screen():
         self.base_font = pygame.font.SysFont('monospace821', self.FONT_SIZE)
 
         # The width of a single char
-        self.CHAR_WIDTH = self.base_font.size('a')[0]
+        self.CHAR_WIDTH = self.base_font.size('A')[0]
         # The height of message/text boxes
-        self.TEXTBOX_HEIGHT = self.base_font.size('A')[1]
+        self.TEXTBOX_HEIGHT = self.base_font.size('A|)')[1]
 
         self.is_quit = False
         # A flag to signalize, whether the last
