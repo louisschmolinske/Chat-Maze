@@ -178,6 +178,7 @@ class Game():
                 self.__update_game_stats()
             
             if not mVector in [[0, 0], [-1, -1]]:
+                self._gameHandler.clear_char_hint()
                 self.__move_until_wall(mVector)
                 self.__update_game_stats()
 

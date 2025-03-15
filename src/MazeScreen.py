@@ -1,6 +1,7 @@
 from Colors import Colors
 from Screen import Screen
 import pygame
+import textwrap
 
 class MazeScreen(Screen):
 
@@ -30,13 +31,17 @@ class MazeScreen(Screen):
         self._debuffs_title = self.base_font.render('[Aktive Strafen]',
                                                     True,
                                                     self.DEFAULT_TEXT_COLOR)
-
         self._reset_debuffs_rect_size()
-
         self._applied_debuffs = {
             'BLINDNESS': [0, 17],
             'INVISIBILITY': 0
         }
+
+        self._hints_title = self.base_font.render('[Hinweise]',
+                                                  True,
+                                                  self.DEFAULT_TEXT_COLOR)
+        self._reset_hints_rect_size()
+        self._provided_hints = []
 
         self.maze = None
         self.player = None
@@ -62,7 +67,9 @@ class MazeScreen(Screen):
         if (blind_duration != 0 or invis_duration != 0):
             self._draw_debuffs_box()
         
-        # TODO: Add characters' hints' box
+        if (len(self._provided_hints) != 0):
+            self._draw_hints_box()
+        
         # TODO: Add rules' box
 
         # Showing notification if needed
@@ -79,9 +86,20 @@ class MazeScreen(Screen):
         Args:
             debuffs (dict): A dict[str : int/int[]] with applied debuffs.
         """
-        
+
         self._applied_debuffs['BLINDNESS'] = debuffs['BLINDNESS']
         self._applied_debuffs['INVISIBILITY'] = debuffs['INVISIBILITY']
+
+    def add_char_hint(self, hint : str):
+        """
+        Wraps and saves a hint line about a character.
+
+        Args:
+            hint (str): The hint line to save.
+        """
+
+        wrapped_hint = textwrap.wrap(hint, 15)
+        self._provided_hints.append(wrapped_hint)
 
     def _draw_maze(self):
         """Draws the entire maze with the player and applied render distance.
@@ -153,7 +171,7 @@ class MazeScreen(Screen):
         
         debuffs_lines = []
 
-        blind_duration = self._applied_debuffs['BLINDNESS'][1]
+        blind_duration = self._applied_debuffs['BLINDNESS'][0]
         invis_duration = self._applied_debuffs['INVISIBILITY']
         if (blind_duration != 0):
             debuffs_lines.append(f'Blind (du): {blind_duration}')
@@ -194,6 +212,60 @@ class MazeScreen(Screen):
                              self._debuffs_rect.y)
         self._window.blit(self._debuffs_title, debuffs_title_pos)
 
+    def _draw_hints_box(self):
+        """
+        Draws a rectangle with provided hints about current character.
+        """
+
+        self._reset_hints_rect_size()
+
+        # Shifting hints downwards, if some debuffs are shown
+        blind_duration = self._applied_debuffs['BLINDNESS'][0]
+        invis_duration = self._applied_debuffs['INVISIBILITY']
+        if (blind_duration != 0 or invis_duration != 0):
+            self._hints_rect.y += self._debuffs_rect.y + self._debuffs_rect.height
+        
+        # Drawing the lines
+        lines_count = 0
+        for hint in self._provided_hints:
+            for line in hint:
+                rendered_line = self.base_font.render(line,
+                                                      True,
+                                                      self.DEFAULT_TEXT_COLOR)
+                
+                # Stretching hints' rect to fit the line
+                self._hints_rect.height += self.TEXTBOX_HEIGHT
+                lines_count += 1
+
+                line_width = rendered_line.get_width()
+                if (line_width >= self._hints_rect.width):
+                    old_width = self._hints_rect.width
+                    self._hints_rect.width = line_width + 2 * self.CHAR_WIDTH
+                    self._hints_rect.x -= (self._hints_rect.width - old_width) / 2
+
+
+                # Calculating line's position
+                # * Note: hints are shifted down by title's height
+                line_pos = (self._hints_rect.x + self.CHAR_WIDTH,
+                            self._hints_rect.y - 2 + lines_count * self.TEXTBOX_HEIGHT)
+                # and showing it
+                self._window.blit(rendered_line, line_pos)
+
+        # Choosing text's color based on specified author
+        color = self.PERSONALITY_COLORS.get(self.player.name,
+                                            self.DEFAULT_TEXT_COLOR)
+        # Drawing the hints' rect
+        pygame.draw.rect(self._window,
+                         color,
+                         self._hints_rect,
+                         2)
+        # and finally it's title in the middle
+        hints_title_pos = (self._hints_rect.x
+                             + self._hints_rect.width / 2
+                             - self._hints_title.get_width() / 2,
+                             self._hints_rect.y)
+        self._window.blit(self._hints_title, hints_title_pos)
+
     def _reset_debuffs_rect_size(self):
         """
         Sets debuffs' rect's size to default value.
@@ -210,4 +282,22 @@ class MazeScreen(Screen):
             - debuffs_rect_width / 2,
             self.TEXTBOX_HEIGHT,
             debuffs_rect_width,
+            self.TEXTBOX_HEIGHT)
+    
+    def _reset_hints_rect_size(self):
+        """
+        Sets character's hints' rect's size to default value.
+        """
+
+        # Calculating rect's horizontal bounds
+        # * Note: Start x-coord is the right edge of the maze
+        hints_rect_x = self._maze_rect.x + self._maze_rect.width + 2
+        hints_rect_width = self._hints_title.get_width() + 2 * self.CHAR_WIDTH
+        # and applying them
+        self._hints_rect = pygame.Rect(
+            hints_rect_x
+            + (self._res_x - hints_rect_x) / 2
+            - hints_rect_width / 2,
+            self.TEXTBOX_HEIGHT,
+            hints_rect_width,
             self.TEXTBOX_HEIGHT)

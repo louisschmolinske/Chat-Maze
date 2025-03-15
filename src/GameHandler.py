@@ -109,7 +109,8 @@ class GameHandler():
         self.appliedDebuffs = {
             "ROTATION": 0,
             "BLINDNESS": [0, 17],
-            "INVISIBILITY": 0
+            "INVISIBILITY": 0,
+            "HINT": ''
         }
         
         # Finish flag
@@ -160,9 +161,10 @@ class GameHandler():
         keyList = list(self._PROMPT_LIBRARY[level].keys())
         key = random.choice(keyList)
         
-        promptLine = self._PROMPT_LIBRARY[level][key]
+        promptLine = self._PROMPT_LIBRARY[level][key][0]
+        promptHints = self._PROMPT_LIBRARY[level][key][1]
 
-        self.prompt = [key, promptLine]
+        self.prompt = [key, promptLine, promptHints]
         print(f"In this round ChatGPT is {key}")
 
     # endregion
@@ -295,6 +297,12 @@ class GameHandler():
             
             print(f"{self._DEBUFFS[choice][0]} were applied")
         
+        # Providing a random hint
+        if (len(self.prompt[2]) != 0):
+            hintIndex = random.randint(0, len(self.prompt[2]) - 1)
+            # and removing it to avoid duplicates
+            self.appliedDebuffs["HINT"] = self.prompt[2].pop(hintIndex)
+
         # Packing applied debuffs' descriptions
         debuffInfosList = []
         for debuff in debuffList:
@@ -344,6 +352,13 @@ class GameHandler():
         """
         return [self.maze, self.appliedDebuffs]    
     
+    def clear_char_hint(self):
+        """
+        Removes the last char's hint line from related dict.
+        """
+
+        self.appliedDebuffs["HINT"] = ''
+
     def __maze_rotation(self, player: Player, debuffApplied: bool = True):
         """
         Rotates active maze 1 time using MazeGenerator.rotate_maze()\n
@@ -461,7 +476,8 @@ class GameHandler():
         self.appliedDebuffs = {
             "ROTATION": 0,
             "BLINDNESS": [0, 17],
-            "INVISIBILITY": 0
+            "INVISIBILITY": 0,
+            "HINT": ''
         }
         player.isHidden = False
         

@@ -28,6 +28,8 @@ def display_maze(game_data_queue : multiprocessing.Queue):
         # _gameStats from GameLoop
         maze_window.maze = data[1][0]
         maze_window.update_debuffs(data[1][1])
+        if (data[1][1]['HINT'] != ''):
+            maze_window.add_char_hint(data[1][1]['HINT'])
         # ChatScreen's is_quit
         running = not data[2]
     
