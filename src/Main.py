@@ -27,8 +27,7 @@ def display_maze(game_data_queue : multiprocessing.Queue):
         maze_window.player = data[0]
         # _gameStats from GameLoop
         maze_window.maze = data[1][0]
-        maze_window.APPLIED_DEBUFFS['BLINDNESS'] = data[1][1]['BLINDNESS']
-        maze_window.APPLIED_DEBUFFS['INVISIBILITY'] = data[1][1]['INVISIBILITY']
+        maze_window.update_debuffs(data[1][1])
         # ChatScreen's is_quit
         running = not data[2]
     

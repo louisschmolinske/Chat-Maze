@@ -8,17 +8,12 @@ class MazeScreen(Screen):
     MATRIX_SIZE = (16, 16)
     CELL_BORDER = 2
 
-    # The list of currently active timed debuffs
-    APPLIED_DEBUFFS = {
-        'BLINDNESS': [0, 17],
-        'INVISIBILITY': 0
-    }
-
     def __init__(self, monitor_number : int = 0):
         # Initializing pygame
         super().__init__(caption= "Chat_Leap: Maze",
                          monitor_number= monitor_number)
-         
+        
+        # Initializing maze frame
         self._cell_size = round(self._res_y * 0.05)
 
         maze_width = self.MATRIX_SIZE[0] * self._cell_size
@@ -32,10 +27,25 @@ class MazeScreen(Screen):
             maze_width,
             maze_height)
         
+        self._debuffs_title = self.base_font.render('[Aktive Strafen]',
+                                                    True,
+                                                    self.DEFAULT_TEXT_COLOR)
+
+        self._reset_debuffs_rect_size()
+
+        self._applied_debuffs = {
+            'BLINDNESS': [0, 17],
+            'INVISIBILITY': 0
+        }
+
         self.maze = None
         self.player = None
     
     def update(self):
+        """
+        Redraws the whole maze window.
+        """
+
         if (len(pygame.event.get(pygame.QUIT)) != 0):
             self.is_quit = True
             return
@@ -46,7 +56,12 @@ class MazeScreen(Screen):
         # Drawing the maze
         self._draw_maze()
 
-        # TODO: Add debuffs' box
+        # Showing applied debuffs, if any's been applied
+        blind_duration = self._applied_debuffs['BLINDNESS'][0]
+        invis_duration = self._applied_debuffs['INVISIBILITY']
+        if (blind_duration != 0 or invis_duration != 0):
+            self._draw_debuffs_box()
+        
         # TODO: Add characters' hints' box
         # TODO: Add rules' box
 
@@ -56,6 +71,17 @@ class MazeScreen(Screen):
 
         # and showing the updated screen
         pygame.display.flip()
+
+    def update_debuffs(self, debuffs : dict):
+        """
+        Saves related debuffs to display on this screen. 
+
+        Args:
+            debuffs (dict): A dict[str : int/int[]] with applied debuffs.
+        """
+        
+        self._applied_debuffs['BLINDNESS'] = debuffs['BLINDNESS']
+        self._applied_debuffs['INVISIBILITY'] = debuffs['INVISIBILITY']
 
     def _draw_maze(self):
         """Draws the entire maze with the player and applied render distance.
@@ -81,7 +107,7 @@ class MazeScreen(Screen):
         if (self.player or self.maze) == None:
             return
 
-        render_distance = self.APPLIED_DEBUFFS["BLINDNESS"][1]
+        render_distance = self._applied_debuffs["BLINDNESS"][1]
 
         # Iterating through every field in maze
         for y in range(16):
@@ -116,3 +142,72 @@ class MazeScreen(Screen):
 
                 # and finally drawing the cell
                 pygame.draw.rect(self._window, cell_color, cell_rect)
+
+    def _draw_debuffs_box(self):
+        """
+        Draws a rectangle with applied debuffs' information. Debuffs with expired
+        duration (0) will not be displayed.
+        """
+        
+        self._reset_debuffs_rect_size()
+        
+        debuffs_lines = []
+
+        blind_duration = self._applied_debuffs['BLINDNESS'][1]
+        invis_duration = self._applied_debuffs['INVISIBILITY']
+        if (blind_duration != 0):
+            debuffs_lines.append(f'Blind (du): {blind_duration}')
+        if (invis_duration != 0):
+            debuffs_lines.append(f'Unsichtbar: {invis_duration}')
+
+        # Drawing the lines
+        for i in range(len(debuffs_lines)):
+            rendered_line = self.base_font.render(debuffs_lines[i],
+                                                  True,
+                                                  self.DEFAULT_TEXT_COLOR)
+            
+            # Stretching debuffs' rect to fit the line
+            self._debuffs_rect.height += self.TEXTBOX_HEIGHT
+
+            line_width = rendered_line.get_width()
+            if (line_width >= self._debuffs_rect.width):
+                old_width = self._debuffs_rect.width
+                self._debuffs_rect.width = line_width + 2 * self.CHAR_WIDTH
+                self._debuffs_rect.x -= (self._debuffs_rect.width - old_width) / 2
+
+            # Calculating line's position
+            # * Note: debuffs' lines are shifted down by title's height
+            line_pos = (self._debuffs_rect.x + self.CHAR_WIDTH,
+                        self._debuffs_rect.y - 2 + (i + 1) * self.TEXTBOX_HEIGHT)
+            # and showing it
+            self._window.blit(rendered_line, line_pos)
+
+        # Drawing the debuffs' rect
+        pygame.draw.rect(self._window,
+                         Colors.RED.value,
+                         self._debuffs_rect,
+                         2)
+        # and finally it's title in the middle
+        debuffs_title_pos = (self._debuffs_rect.x
+                             + self._debuffs_rect.width / 2
+                             - self._debuffs_title.get_width() / 2,
+                             self._debuffs_rect.y)
+        self._window.blit(self._debuffs_title, debuffs_title_pos)
+
+    def _reset_debuffs_rect_size(self):
+        """
+        Sets debuffs' rect's size to default value.
+        """
+
+        # Calculating rect's horizontal bounds
+        # * Note: Start x-coord is the right edge of the maze
+        debuffs_rect_x = self._maze_rect.x + self._maze_rect.width + 2
+        debuffs_rect_width = self._debuffs_title.get_width() + 2 * self.CHAR_WIDTH
+        # and applying them
+        self._debuffs_rect = pygame.Rect(
+            debuffs_rect_x
+            + (self._res_x - debuffs_rect_x) / 2
+            - debuffs_rect_width / 2,
+            self.TEXTBOX_HEIGHT,
+            debuffs_rect_width,
+            self.TEXTBOX_HEIGHT)
