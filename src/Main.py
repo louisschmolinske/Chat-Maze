@@ -24,14 +24,14 @@ def display_maze(game_data_queue : multiprocessing.Queue):
 
         data = game_data_queue.get()
         # Shared player's instance from GameLoop
-        maze_window.player = data[0]
+        maze_window.player = data['PLAYER']
         # _gameStats from GameLoop
-        maze_window.maze = data[1][0]
-        maze_window.update_debuffs(data[1][1])
-        if (data[1][1]['HINT'] != ''):
-            maze_window.add_char_hint(data[1][1]['HINT'])
+        maze_window.maze = data['STATS']['MAZE']
+        maze_window.update_debuffs(data['STATS']['DEBUFFS'])
+        if (data['STATS']['DEBUFFS']['HINT'] != ''):
+            maze_window.add_char_hint(data['STATS']['DEBUFFS']['HINT'])
         # ChatScreen's is_quit
-        running = not data[2]
+        running = not data['RUN']
     
     maze_window.close()
 

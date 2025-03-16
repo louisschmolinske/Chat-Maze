@@ -350,7 +350,7 @@ class GameHandler():
                 List with active maze and applied debuffs:
                 rotation, blindness and invisibility.
         """
-        return [self.maze, self.appliedDebuffs]    
+        return {'MAZE': self.maze, 'DEBUFFS': self.appliedDebuffs}    
     
     def clear_char_hint(self):
         """

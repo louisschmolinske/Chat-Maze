@@ -104,7 +104,7 @@ class Game():
         self._gameHandler = GameHandler()
         # Setting start idle frame (maze)
         self._gameStats = self._gameHandler.get_game_stats()
-        self.maze = self._gameStats[0]
+        self.maze = self._gameStats['MAZE']
         # and a timer for switching idle frames
         self._idleTimer = threading.Timer(self.maze[3], self.__switch_idle_frame)
         
@@ -115,10 +115,14 @@ class Game():
         self._commandHandler = Command(self)
         
         self.player = Player(self.maze[1])
+
         self._maze_window_queue = game_data_queue
-        self._maze_window_queue.put((self.player,
-                                     self._gameStats,
-                                     self.chat_window.is_quit))
+        data_dict = {
+            'PLAYER': self.player,
+            'STATS': self._gameStats,
+            'RUN': self.chat_window.is_quit
+        }
+        self._maze_window_queue.put(data_dict)
 
         self.__choose_difficulty()
         
@@ -126,7 +130,7 @@ class Game():
         self.prompt = self._gameHandler.prompt
         # [[(active)maze], debuffs[str : int]]
         self._gameStats = self._gameHandler.get_game_stats()
-        self.maze = self._gameStats[0]
+        self.maze = self._gameStats['MAZE']
         
         self.audio_mode = False
         self._audio_is_ready_event = threading.Event()
@@ -184,7 +188,7 @@ class Game():
 
             if (len(self.chat_window.NOTES) != 0):
                 self._commandHandler.show_guide_messages(self.chat_window.NOTES[0]['ID'])
-        
+
         # Final update to close maze window
         self.__update_game_stats()
 
@@ -201,9 +205,12 @@ class Game():
         self._chatGPT_thread.join()
         self.chat_window.close()
 
-        self._maze_window_queue.put((self.player,
-                                     self._gameStats,
-                                     self.chat_window.is_quit))
+        data_dict = {
+            'PLAYER': self.player,
+            'STATS': self._gameStats,
+            'RUN': self.chat_window.is_quit
+        }
+        self._maze_window_queue.put(data_dict)
 
 
     def __move_until_wall(self, mVector: list[int]):
@@ -250,14 +257,17 @@ class Game():
             self.player.move(mVector)
             # * The maze and player are displayed on separate Process
             # * bcs of pygame :)
-            self._maze_window_queue.put((self.player,
-                                         self._gameStats,
-                                         self.chat_window.is_quit))
+            data_dict = {
+                'PLAYER': self.player,
+                'STATS': self._gameStats,
+                'RUN': self.chat_window.is_quit
+            }
+            self._maze_window_queue.put(data_dict)
 
             time.sleep(0.3)
         
         # Stock player position (in non-rotated maze)
-        position = self.player.get_rotated_position(4 - self._gameStats[1]["ROTATION"])
+        position = self.player.get_rotated_position(4 - self._gameStats['DEBUFFS']["ROTATION"])
         # Console output of player position for debugging
         print(f"[Movement stopped]\nPlayer position: {position}")
 
@@ -598,11 +608,18 @@ class Game():
         
         #[[(active)maze], appliedDebuffs[str : int or int[]]]
         self._gameStats = self._gameHandler.get_game_stats()
-        self.maze = self._gameStats[0]
+        self.maze = self._gameStats['MAZE']
 
-        self._maze_window_queue.put((self.player,
-                                     self._gameStats,
-                                     self.chat_window.is_quit))
+        data_dict = {
+            'PLAYER': self.player,
+            'STATS': self._gameStats,
+            'RUN': self.chat_window.is_quit
+        }
+        self._maze_window_queue.put(data_dict)
+
+
+    def __load_rules_note(self):
+        pass
 
 
     def __clear_queues(self):
