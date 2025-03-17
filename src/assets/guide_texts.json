@@ -53,5 +53,12 @@
             [-1, -1],
             -1
         ]
+    ],
+    "RULES": [
+        [
+            "Spielregeln|[1]|Figuren laufen bis zur Wand vor sich|[2]|Eine Richtung pro Nachricht|[3]|/commands falls du Problemen hast :)",
+            [174, -1],
+            19
+        ]
     ]
 }

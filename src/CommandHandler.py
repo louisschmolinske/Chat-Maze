@@ -20,7 +20,7 @@ class Command():
         self.__get_command_txt_from_json()
         
         self.commands = {
-            "/guide"     :   self.show_guide_messages,
+            "/guide"     :   self.load_notes,
             "/help"      :   self.__help,
             "/info"      :   self.__info,
             "/newgame"   :   self.__newgame,
@@ -37,6 +37,11 @@ class Command():
         
         # A placeholder for guide's preview's messages
         self._guide_messages = {}
+        # A placeholder for the MazeScreen's note
+        self.rules_note = ['id',
+                            "Text with game rules to show on the MazeScreen",
+                           [-1, -1],
+                           -1]
 
         self.__print_welcome_message()
         
@@ -178,7 +183,7 @@ class Command():
             print(e)
     def load_notes(self, load_messages = False):
         """
-        Loads and adds pre-defined guiding notes to the chat and maze screen.
+        Loads and adds pre-defined guiding notes to the chat and maze screens.
 
         Args:
             load_messages (bool, optional):
@@ -197,6 +202,15 @@ class Command():
         for key in notes.keys():
             for i in range(len(notes[key])):
                 note_id = f'{key}_{i + 1}'
+                # Saving a rules' note separately
+                # to add after the guide is complete
+                if (key == 'RULES'):
+                    self.rules_note = [note_id,
+                                        notes[key][i][0],
+                                        notes[key][i][1],
+                                        notes[key][i][2]]
+                    continue
+
                 self.game.chat_window.add_note(note_id,
                                                notes[key][i][0],
                                                notes[key][i][1],

@@ -120,7 +120,8 @@ class Game():
         data_dict = {
             'PLAYER': self.player,
             'STATS': self._gameStats,
-            'RUN': self.chat_window.is_quit
+            'RUN': self.chat_window.is_quit,
+            'NOTE': None
         }
         self._maze_window_queue.put(data_dict)
 
@@ -188,6 +189,9 @@ class Game():
 
             if (len(self.chat_window.NOTES) != 0):
                 self._commandHandler.show_guide_messages(self.chat_window.NOTES[0]['ID'])
+                # Adding the rules' box after the guide is complete
+                if (len(self.chat_window.NOTES) == 1):
+                    self.__update_game_stats(self._commandHandler.rules_note)
 
         # Final update to close maze window
         self.__update_game_stats()
@@ -208,7 +212,8 @@ class Game():
         data_dict = {
             'PLAYER': self.player,
             'STATS': self._gameStats,
-            'RUN': self.chat_window.is_quit
+            'RUN': self.chat_window.is_quit,
+            'NOTE': None
         }
         self._maze_window_queue.put(data_dict)
 
@@ -260,7 +265,8 @@ class Game():
             data_dict = {
                 'PLAYER': self.player,
                 'STATS': self._gameStats,
-                'RUN': self.chat_window.is_quit
+                'RUN': self.chat_window.is_quit,
+                'NOTE': None
             }
             self._maze_window_queue.put(data_dict)
 
@@ -370,7 +376,7 @@ class Game():
         """
         self.__stop_idle()
         self._gameHandler.reset_game(self.player)
-        self.__update_game_stats()
+        self.__update_game_stats('CLEAR')
         
         # gameStats will be additionally updated here
         self.__choose_difficulty()
@@ -387,8 +393,12 @@ class Game():
         """
         self.__stop_idle()
         self._gameHandler.restart_game(self.player)
+        if (self._commandHandler.guide_txt == ''):
+            self._commandHandler.load_notes(load_messages= True)
+        else:
+            self._commandHandler.execute('__/start')
 
-        self.__update_game_stats()
+        self.__update_game_stats('CLEAR')
 
         self.chat_window.update()
         
@@ -597,10 +607,15 @@ class Game():
         self.__update_game_stats()
 
     
-    def __update_game_stats(self):
+    def __update_game_stats(self, maze_note : list = None):
         """
         Gets new gameStats[] with active(switched/rotated) maze\n
         as well as debuff's infos.
+
+        maze_note (list or str):
+            A note to add to the MazeScreen bound to this game.
+            Pass 'CLEAR' to remove all notes from MazeScreen.
+            (None by default).
                 
         Returns:
             None : Doesn't return any value.
@@ -613,13 +628,10 @@ class Game():
         data_dict = {
             'PLAYER': self.player,
             'STATS': self._gameStats,
-            'RUN': self.chat_window.is_quit
+            'RUN': self.chat_window.is_quit,
+            'NOTE': maze_note
         }
         self._maze_window_queue.put(data_dict)
-
-
-    def __load_rules_note(self):
-        pass
 
 
     def __clear_queues(self):

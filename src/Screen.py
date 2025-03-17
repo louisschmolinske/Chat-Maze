@@ -88,7 +88,11 @@ class Screen():
             flags= 0,
             display= monitor_number)
         
-    def add_note(self, note_id : str, line : str, pos : tuple[int], line_len : int):
+    def add_note(self, note_id : str,
+                 line : str,
+                 pos : tuple[int],
+                 line_len : int,
+                 show_close_hint : bool = True):
         """
         Saves a note to show at the given point.
 
@@ -97,6 +101,8 @@ class Screen():
             line (str): The text to save.
             pos (tuple[int]): The center point of the text.
             line_len (int): The amount of chars in a single line.
+            show_close_hint (bool): A flag to add a "Click-To-Continue" line.
+                (True by default).
         """
 
         self._is_notified = True
@@ -122,14 +128,15 @@ class Screen():
             lines.append(rendered_text)
 
         # Adding the finish line with a hint to close the notification's window
-        end_line = self.base_font.render('[Leertaste] um fortzufahren',
-                                         True,
-                                         self.DEFAULT_TEXT_COLOR)
-        
-        bound_rect.width = max(bound_rect.width, end_line.get_width())
-        bound_rect.height += 2 * end_line.get_height()
+        if (show_close_hint):
+            end_line = self.base_font.render('[Leertaste] um fortzufahren',
+                                            True,
+                                            self.DEFAULT_TEXT_COLOR)
+            
+            bound_rect.width = max(bound_rect.width, end_line.get_width())
+            bound_rect.height += 2 * self.TEXTBOX_HEIGHT
 
-        lines.append(end_line)
+            lines.append(end_line)
 
         # Centering note's coords, if specified
         if (pos[0] == -1):
@@ -187,9 +194,12 @@ class Screen():
         
         # Drawing the last line
         end_line = lines[len(lines) - 1]
-        # Leaving one line space to the last one
         blit_pos = (start_pos[0] - end_line.get_width() / 2,
-                    start_pos[1] + (len(lines)) * self.TEXTBOX_HEIGHT)
+                    start_pos[1] + (len(lines) - 1) * self.TEXTBOX_HEIGHT)
+        # Leaving one line space to the last one
+        if ((len(lines) + 0.1) * self.TEXTBOX_HEIGHT < note['BOUND_RECT'].height):
+            blit_pos = (blit_pos[0], blit_pos[1] + self.TEXTBOX_HEIGHT)
+        
         self._window.blit(end_line, blit_pos)
 
     def close(self):

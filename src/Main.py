@@ -30,6 +30,17 @@ def display_maze(game_data_queue : multiprocessing.Queue):
         maze_window.update_debuffs(data['STATS']['DEBUFFS'])
         if (data['STATS']['DEBUFFS']['HINT'] != ''):
             maze_window.add_char_hint(data['STATS']['DEBUFFS']['HINT'])
+        # Removing additional UI elements if requested
+        if (data['NOTE'] == 'CLEAR'):
+            maze_window.remove_notes()
+        # A note with some text :3
+        elif (data['NOTE'] != None):
+            maze_window.remove_notes()
+            maze_window.add_note(data['NOTE'][0],
+                                 data['NOTE'][1],
+                                 data['NOTE'][2],
+                                 data['NOTE'][3],
+                                 show_close_hint= False)
         # ChatScreen's is_quit
         running = not data['RUN']
     

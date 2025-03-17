@@ -70,8 +70,6 @@ class MazeScreen(Screen):
         if (len(self._provided_hints) != 0):
             self._draw_hints_box()
         
-        # TODO: Add rules' box
-
         # Showing notification if needed
         if (self._is_notified):
             self._draw_note_box()
