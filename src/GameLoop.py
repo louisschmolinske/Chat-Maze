@@ -419,7 +419,7 @@ class Game():
 
         # Asking for a difficulty
         options = ["TEST", "EASY", "NORMAL", "HARD"]
-        self.chat_window.add_message('Wähle dein Schwierigkeitsgrad aus: [E]ASY, [N]ORMAL, [H]ARD',
+        self.chat_window.add_message('Wähle dein Schwierigkeitsgrad aus:|[E]ASY / [N]ORMAL / [H]ARD',
                                      'System')
         level = ""
         while level == "":
@@ -444,14 +444,14 @@ class Game():
             if (level in options):
                 break
 
-            self.chat_window.add_message('Einen gültigen bitte -_- (den 1. Buchstaben einzugeben reicht): [E]ASY, [N]ORMAL, [H]ARD.',
+            self.chat_window.add_message('Einen gültigen bitte -_- (den 1. Buchstaben einzugeben reicht):|[E]ASY, [N]ORMAL, [H]ARD.',
                                          'System')
             level = ""
 
         print(f'Difficulty: <{level}>')
 
         # Asking for a tutorial
-        self.chat_window.add_message('Willst du eine kurze Anleitung anschauen?   [J]a | [N]ein',
+        self.chat_window.add_message('Willst du eine kurze Anleitung anschauen?|[J]a / [N]ein',
                                      'System')
         guide = ''
         while guide == '':

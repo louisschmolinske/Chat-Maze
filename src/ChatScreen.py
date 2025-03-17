@@ -60,11 +60,17 @@ class ChatScreen(Screen):
         # Removing the oldest message, if capacity's been exceeded
         if (len(self.chat) >= self.MAX_CHAT_LEN):
             self.chat.pop(0)
-
-        # Splitting each message's text into parts of pre-defined length
-        wrapped_text = textwrap.wrap(message_text, self.MAX_MESSAGE_LENGTH)
+        
+        # Splitting the message in pre-defined places
+        split_text = message_text.split(self.LINE_BREAK_CHAR)
+        # and then into parts of pre-defined length
+        lines = []
+        for split_line in split_text:
+            wrapped_text = textwrap.wrap(split_line, self.MAX_MESSAGE_LENGTH)
+            for wrapped_line in wrapped_text:
+                lines.append(wrapped_line)
         # and adding the message to the chat history
-        self.chat.append((author, wrapped_text))
+        self.chat.append((author, lines))
     def clear_chat(self):
         self.chat.clear()
 

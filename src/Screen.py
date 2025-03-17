@@ -18,6 +18,9 @@ class Screen():
     # Amount of chars of a single notification's line
     NOTE_LINE_LENGTH = 60
 
+    # The char to mark line breaks
+    LINE_BREAK_CHAR = '|'
+
     # Dictionary that associates Authors with colors displayed in the chat
     PERSONALITY_COLORS = {
         "##### ": Colors.PINK.value,
@@ -110,22 +113,25 @@ class Screen():
         lines = []
 
         line_len = line_len if (line_len != -1) else self.NOTE_LINE_LENGTH
-        wrapped_text = textwrap.wrap(line, line_len)
         bound_rect = pygame.Rect(
             0,
             0,
             0,
             0.1 * self.TEXTBOX_HEIGHT
         )
+        
+        split_text = line.split(self.LINE_BREAK_CHAR)
+        for split_line in split_text:
+            wrapped_text = textwrap.wrap(split_line, line_len)
 
-        # Stretching the bound rect to fit the lines
-        for wrapped_line in wrapped_text:
-            rendered_text = self.base_font.render(wrapped_line, True, self.DEFAULT_TEXT_COLOR)
+            # Stretching the bound rect to fit the lines
+            for wrapped_line in wrapped_text:
+                rendered_text = self.base_font.render(wrapped_line, True, self.DEFAULT_TEXT_COLOR)
 
-            bound_rect.width = max(bound_rect.width, rendered_text.get_width())
-            bound_rect.height += rendered_text.get_height()
+                bound_rect.width = max(bound_rect.width, rendered_text.get_width())
+                bound_rect.height += self.TEXTBOX_HEIGHT
 
-            lines.append(rendered_text)
+                lines.append(rendered_text)
 
         # Adding the finish line with a hint to close the notification's window
         if (show_close_hint):
