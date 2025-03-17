@@ -98,6 +98,12 @@ class MazeScreen(Screen):
 
         wrapped_hint = textwrap.wrap(hint, 15)
         self._provided_hints.append(wrapped_hint)
+    def clear_char_hints(self):
+        """
+        Removes all saved character's hints.
+        """
+        
+        self._provided_hints.clear()
 
     def _draw_maze(self):
         """Draws the entire maze with the player and applied render distance.

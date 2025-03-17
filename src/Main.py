@@ -33,6 +33,7 @@ def display_maze(game_data_queue : multiprocessing.Queue):
         # Removing additional UI elements if requested
         if (data['NOTE'] == 'CLEAR'):
             maze_window.remove_notes()
+            maze_window.clear_char_hints()
         # A note with some text :3
         elif (data['NOTE'] != None):
             maze_window.remove_notes()

@@ -83,7 +83,8 @@ class GameHandler():
             self._DEBUFF_INFOS = data
 
         self._PROMPT_LIBRARY = {}
-        self.prompt = [] # [name, promptLine]
+        # [name, promptLine, promptHints]
+        self.prompt = []
         
         # Loading prompt library and choosing a start ChatGPT prompt
         _file_prompts = Path(__file__).parent / "assets" / "prompts.json"
@@ -162,7 +163,7 @@ class GameHandler():
         key = random.choice(keyList)
         
         promptLine = self._PROMPT_LIBRARY[level][key][0]
-        promptHints = self._PROMPT_LIBRARY[level][key][1]
+        promptHints = self._PROMPT_LIBRARY[level][key][1].copy()
 
         self.prompt = [key, promptLine, promptHints]
         print(f"In this round ChatGPT is {key}")
@@ -297,7 +298,8 @@ class GameHandler():
             
             print(f"{self._DEBUFFS[choice][0]} were applied")
         
-        # Providing a random hint
+        self.appliedDebuffs["HINT"] = ''
+        # Providing a random hint, if there's any left
         if (len(self.prompt[2]) != 0):
             hintIndex = random.randint(0, len(self.prompt[2]) - 1)
             # and removing it to avoid duplicates
@@ -481,6 +483,11 @@ class GameHandler():
         }
         player.isHidden = False
         
+        # Reloading character's hints
+        for diff in self._PROMPT_LIBRARY.keys():
+            if (self.prompt[0] in self._PROMPT_LIBRARY[diff].keys()):
+                self.prompt[2] = self._PROMPT_LIBRARY[diff][self.prompt[0]][1].copy()
+
         # Restarting active maze preset
         self._activeMazePreset = self._startMazePreset
         self.maze = self._mazeGenerator.get_preset(self._activeMazePreset)
