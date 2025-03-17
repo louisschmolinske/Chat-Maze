@@ -18,14 +18,14 @@
     ],
     "MOVES": [
         [
-            "Alle Figuren bewegen sich gleich: Du sagst die Richtung und sie laufen in dieser soweit moeglich. Aber ACHTUNG: du darfst maximal eine solche Anweisung pro Nachricht schreiben!",
+            "Alle Figuren bewegen sich gleich: Du sagst die Richtung und sie laufen in dieser soweit moeglich.|Aber ACHTUNG: du darfst maximal eine solche Anweisung pro Nachricht schreiben!",
             [-1, 175],
             -1
         ]
     ],
     "CHARS": [
         [
-            "Es gibt 6 unterschiedlichen Charaktere, die jeweils auf eigene besondere Weise angesprochen werden wollen. Deine Herausforderung ist diese Ansprachen selber zu entdecken.",
+            "Es gibt 6 unterschiedlichen Charaktere, die jeweils auf eigene besondere Weise angesprochen werden wollen.|Deine Herausforderung ist diese Ansprachen selber zu entdecken.",
             [1000, -1],
             30
         ],
@@ -37,26 +37,26 @@
     ],
     "MAZE": [
         [
-            "Die zeitlich begrenzte Strafen werden ab und zu auf dem 2. Bildschirm gezeigt. Nach jeder Strafe bekommst du auch einen Hinweis zur Ansprache von deiner Figur. Du kannst auch \"/help\" schreiben, um mehr Informationen zu deinem Charakter zu bekommen.",
+            "Die zeitlich begrenzte Strafen werden ab und zu auf dem 2. Bildschirm gezeigt. Nach jeder Strafe bekommst du auch einen Hinweis zur Ansprache von deiner Figur.|Du kannst auch \"/help\" schreiben, um mehr Informationen zu deinem Charakter zu bekommen.",
             [-1, -1],
             -1
         ],
         [
-            "Die Karte auf dem 2. Bildschirm ist recht einfach zu lesen: weisse Zellen sind Waende, die farbige ist deine Figur und die rote ist immer der Ausgang (dein Ziel). Einige Labyrinthe sind ziemlich gross, also wundere dich nicht, falls es keine rote Zelle auf der Karte gibt. Schau in jeder Wandluecke rein, um den Ausgang zu finden :)",
+            "Die Karte auf dem 2. Bildschirm ist recht einfach zu lesen: weisse Zellen sind Waende, die farbige ist deine Figur und die rote ist immer der Ausgang (dein Ziel).|Einige Labyrinthe sind ziemlich gross, also wundere dich nicht, falls es keine rote Zelle auf der Karte gibt. Schau in jeder Wandluecke rein, um den Ausgang zu finden :)",
             [-1, 250],
             -1
         ]
     ],
     "END": [
         [
-            "Du bist nun startklar. Fall du noch Hilfe brauchst, tippe \"/commands\", um die Liste von verwendbaren Comanden anzuschauen. Viel Spass >-0",
+            "Du bist nun startklar!|Fall du noch Hilfe brauchst, tippe \"/commands\", um die Liste von verwendbaren Comanden anzuschauen. Viel Spass >-0",
             [-1, -1],
             -1
         ]
     ],
     "RULES": [
         [
-            "Spielregeln|[1]|Figuren laufen bis zur Wand vor sich|[2]|Eine Richtung pro Nachricht|[3]|/commands falls du Problemen hast :)",
+            "Spielregeln|[1]|Figuren laufen bis zur Wand vor sich|[2]|Eine Richtung pro Nachricht|[3]|Keine doppelte Richtungsansagen|[4]|/commands falls du Problemen hast :)",
             [174, -1],
             19
         ]
