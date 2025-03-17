@@ -102,10 +102,7 @@ class MazeScreen(Screen):
         for split_line in split_text:
             wrapped_text = textwrap.wrap(split_line, 15)
             for wrapped_line in wrapped_text:
-                rendered_line = self.base_font.render(wrapped_line,
-                                                      True,
-                                                      self.DEFAULT_TEXT_COLOR)
-                wrapped_hint.append(rendered_line)
+                wrapped_hint.append(wrapped_line)
         self._provided_hints.append(wrapped_hint)
     def clear_char_hints(self):
         """
@@ -241,24 +238,32 @@ class MazeScreen(Screen):
         # Drawing the lines
         lines_count = 0
         for hint in self._provided_hints:
-            for line in hint:                
+            for line in hint:
+                rendered_line = self.base_font.render(line,
+                                                      True,
+                                                      self.DEFAULT_TEXT_COLOR)
+
                 # Stretching hints' rect to fit the line
                 self._hints_rect.height += self.TEXTBOX_HEIGHT
                 lines_count += 1
 
-                line_width = line.get_width()
-                if (line_width >= self._hints_rect.width):
+                line_width = rendered_line.get_width()
+                if (line_width + 2 * self.CHAR_WIDTH >= self._hints_rect.width):
                     old_width = self._hints_rect.width
                     self._hints_rect.width = line_width + 2 * self.CHAR_WIDTH
                     self._hints_rect.x -= (self._hints_rect.width - old_width) / 2
-
 
                 # Calculating line's position
                 # * Note: hints are shifted down by title's height
                 line_pos = (self._hints_rect.x + self.CHAR_WIDTH,
                             self._hints_rect.y - 2 + lines_count * self.TEXTBOX_HEIGHT)
+                if (line == '[*]'):
+                    line_pos = (self._hints_rect.x
+                                + self._hints_rect.width / 2
+                                - line_width / 2,
+                                line_pos[1])
                 # and showing it
-                self._window.blit(line, line_pos)
+                self._window.blit(rendered_line, line_pos)
 
         # Choosing text's color based on specified author
         color = self.PERSONALITY_COLORS.get(self.player.name,
