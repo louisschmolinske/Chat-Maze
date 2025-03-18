@@ -128,12 +128,11 @@ class Command():
 
     def __print_welcome_message(self):
         self.__clear()
-        self.game.chat_window.add_message("      __  __     ______   __      __         ")
-        self.game.chat_window.add_message("     /\ \_\ \   /\__  _\ /\ \  _  \ \        ")
-        self.game.chat_window.add_message("     \ \  __ \  \/_/\ \/ \ \ \/ \".\ \       ")
-        self.game.chat_window.add_message("      \ \_\ \_\    \ \_\  \ \__/\".~\_\      ")
-        self.game.chat_window.add_message("       \/_/\/_/     \/_/   \/_/   \/_/       ")
-        self.game.chat_window.add_message("*********************************************")
+        self.game.chat_window.add_message("      __  __     ______   __     __           "
+                                        + "|     /\ \_\ \   /\__  _\ /\ \  _ \ \         "
+                                        + "|     \ \  __ \  \/_/\ \/ \ \ \/ \".\ \       "
+                                        + "|      \ \_\ \_\    \ \_\  \ \__/\".~\_\      "
+                                        + "|       \/_/\/_/     \/_/   \/_/   \/_/       ")
         
         self.game.chat_window.add_message(self.welcome_txt)
     
