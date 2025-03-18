@@ -191,7 +191,6 @@ class Command():
             self.game.chat_window.add_message(self.guide_txt, 'System')
             return
         
-        self.guide_txt = ''
         notes = {}
         # Reading the file with notes
         file_guide_texts = Path(__file__).parent / "assets" / "guide_texts.json"

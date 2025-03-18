@@ -188,9 +188,11 @@ class Game():
                 self.__update_game_stats()
 
             if (len(self.chat_window.NOTES) != 0):
+                self._gameHandler.clear_char_hint()
                 self._commandHandler.show_guide_messages(self.chat_window.NOTES[0]['ID'])
                 # Adding the rules' box after the guide is complete
                 if (len(self.chat_window.NOTES) == 1):
+                    self._gameHandler.clear_char_hint()
                     self.__update_game_stats(self._commandHandler.rules_note)
 
         # Final update to close maze window
@@ -393,7 +395,7 @@ class Game():
         """
         self.__stop_idle()
         self._gameHandler.restart_game(self.player)
-        if (self._commandHandler.guide_txt == ''):
+        if (self._commandHandler.is_guide_required):
             self._commandHandler.load_notes(load_messages= True)
         else:
             self._commandHandler.execute('__/start')
@@ -503,6 +505,7 @@ class Game():
             self._commandHandler.load_notes(load_messages= True)
         else:
             # otherwise showing the default start message
+            self._commandHandler.is_guide_required = False
             self._commandHandler.execute('__/start')
        
     def __get_chatgpt_response(self, chatgpt, prompt):
