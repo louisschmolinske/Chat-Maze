@@ -35,6 +35,7 @@ class Command():
             "__/finish"  :   self.__print_end_message
         }
         
+        self.is_guide_required = False
         # A placeholder for guide's preview's messages
         self._guide_messages = {}
         # A placeholder for the MazeScreen's note
@@ -86,11 +87,6 @@ class Command():
                 If invalid id is given, returns w/o doing anything.
                 ('blank' by default).
         """
-
-        # If user hasn't selected the option, show the default message
-        if (self.guide_txt != ''):
-            self.game.chat_window.add_message(self.guide_txt, 'System')
-            return
 
         if (not note_id in self._guide_messages.keys()):
             return
@@ -189,6 +185,11 @@ class Command():
                 An addition flag to load support messages for a guide.
                 (False by default).
         """
+        
+        # If user hasn't selected the option, show the default message
+        if (not self.is_guide_required):
+            self.game.chat_window.add_message(self.guide_txt, 'System')
+            return
         
         self.guide_txt = ''
         notes = {}

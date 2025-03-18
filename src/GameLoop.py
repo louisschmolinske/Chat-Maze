@@ -499,6 +499,7 @@ class Game():
         self.chat_window.clear_chat()
         # and loading the tutorial if requested
         if (is_guide_required):
+            self._commandHandler.is_guide_required = True
             self._commandHandler.load_notes(load_messages= True)
         else:
             # otherwise showing the default start message
