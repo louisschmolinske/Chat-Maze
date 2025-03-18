@@ -112,14 +112,8 @@ class MazeScreen(Screen):
         self._provided_hints.clear()
 
     def _draw_maze(self):
-        """Draws the entire maze with the player and applied render distance.
-
-        Args:
-            player (Player, optional):
-                An instance of a player. (None by default).
-            render_distance (int, optional):
-                The amount of cells around the player to render.
-                (17 by default).
+        """
+        Draws the entire maze with the player and applied render distance.
         """
 
         # Drawing the border

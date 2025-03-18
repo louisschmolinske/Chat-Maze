@@ -9,6 +9,7 @@ def display_maze(game_data_queue : multiprocessing.Queue):
         game_data_queue (multiprocessing.Queue):
             The queue to get data to display from.
     """
+
     from MazeScreen import MazeScreen
 
     maze_window = MazeScreen()
@@ -22,19 +23,24 @@ def display_maze(game_data_queue : multiprocessing.Queue):
         if (game_data_queue.empty()):
             continue
 
+        # Processing queue's data
         data = game_data_queue.get()
-        # Shared player's instance from GameLoop
+
+        # Updating player's instance shared by GameLoop
         maze_window.player = data['PLAYER']
-        # _gameStats from GameLoop
+
+        # same with it's _gameStats
         maze_window.maze = data['STATS']['MAZE']
         maze_window.update_debuffs(data['STATS']['DEBUFFS'])
         if (data['STATS']['DEBUFFS']['HINT'] != ''):
             maze_window.add_char_hint(data['STATS']['DEBUFFS']['HINT'])
-        # Removing additional UI elements if requested
+
+        # Removing additional UI elements
         if (data['NOTE'] == 'CLEAR'):
             maze_window.remove_notes()
             maze_window.clear_char_hints()
-        # A note with some text :3
+
+        # or adding a note with some text if requested :3
         elif (data['NOTE'] != None):
             maze_window.remove_notes()
             maze_window.add_note(data['NOTE'][0],
@@ -42,6 +48,7 @@ def display_maze(game_data_queue : multiprocessing.Queue):
                                  data['NOTE'][2],
                                  data['NOTE'][3],
                                  show_close_hint= False)
+            
         # ChatScreen's is_quit
         running = not data['RUN']
     

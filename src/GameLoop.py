@@ -127,9 +127,9 @@ class Game():
 
         self.__choose_difficulty()
         
-        # [name, promptLine]
+        # [name, promptLine, [promptHints]]
         self.prompt = self._gameHandler.prompt
-        # [[(active)maze], debuffs[str : int]]
+        # [[(active)maze], debuffs[str : int[]/int/str]] (see the method's body)
         self._gameStats = self._gameHandler.get_game_stats()
         self.maze = self._gameStats['MAZE']
         
@@ -273,7 +273,7 @@ class Game():
             time.sleep(0.3)
         
         # Stock player position (in non-rotated maze)
-        position = self.player.get_rotated_position(4 - self._gameStats['DEBUFFS']["ROTATION"])
+        position = self.player.get_rotated_position(4 - self._gameStats['DEBUFFS']['ROTATION'])
         # Console output of player position for debugging
         print(f"[Movement stopped]\nPlayer position: {position}")
 
@@ -484,7 +484,7 @@ class Game():
         good_luck_message = 'Viel Spass!'
         if (self._gameHandler._difficulty == 'HARD'):
             good_luck_message = 'Viel Erfolg.'
-        if (self._gameHandler._startMazePreset == 'maze_3.3'):
+        if (self._gameHandler._startMazePreset == 'maze_3.3.0'):
             good_luck_message = '[ ]'
 
         self.chat_window.add_message(good_luck_message, 'System')
