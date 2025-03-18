@@ -1,10 +1,25 @@
 from Colors import Colors
 import pygame
+import textwrap
 import sys
 
 class Screen():
     # Default screens' resolution
     TEST_RES = (1280, 720)
+
+    FONT_SIZE = 28
+
+    DEFAULT_TEXT_COLOR = Colors.WHITE.value
+
+    # A list to store multiple notes
+    NOTES = []
+    NOTE_BACKGROUND = Colors.GREY.value
+    NOTE_BOUND_COLOR = Colors.PINK.value
+    # Amount of chars of a single notification's line
+    NOTE_LINE_LENGTH = 60
+
+    # The char to mark line breaks
+    LINE_BREAK_CHAR = '|'
 
     # Dictionary that associates Authors with colors displayed in the chat
     PERSONALITY_COLORS = {
@@ -30,7 +45,20 @@ class Screen():
         # * Note: -1 is reserved for test-resolution
         self._resize_ui(-1)
 
+        self._res_x = self._window.get_width()
+        self._res_y = self._window.get_height()
+
+        self.base_font = pygame.font.SysFont('monospace821', self.FONT_SIZE)
+
+        # The width of a single char
+        self.CHAR_WIDTH = self.base_font.size('A')[0]
+        # The height of message/text boxes
+        self.TEXTBOX_HEIGHT = self.base_font.size('A|)')[1]
+
         self.is_quit = False
+        # A flag to signalize, whether the last
+        # saved notification should be shown or not
+        self._is_notified = False
 
     def _resize_ui(self, monitor_number: int = 0):
         """
@@ -63,6 +91,123 @@ class Screen():
             flags= 0,
             display= monitor_number)
         
+    def add_note(self, note_id : str,
+                 line : str,
+                 pos : tuple[int],
+                 line_len : int,
+                 show_close_hint : bool = True):
+        """
+        Saves a note to show at the given point.
+
+        Args:
+            note_id (str) : The id of a note.
+            line (str): The text to save.
+            pos (tuple[int]): The center point of the text.
+            line_len (int): The amount of chars in a single line.
+            show_close_hint (bool): A flag to add a "Click-To-Continue" line.
+                (True by default).
+        """
+
+        self._is_notified = True
+
+        lines = []
+
+        line_len = line_len if (line_len != -1) else self.NOTE_LINE_LENGTH
+        bound_rect = pygame.Rect(
+            0,
+            0,
+            0,
+            0.1 * self.TEXTBOX_HEIGHT
+        )
+        
+        split_text = line.split(self.LINE_BREAK_CHAR)
+        for split_line in split_text:
+            wrapped_text = textwrap.wrap(split_line, line_len)
+
+            # Stretching the bound rect to fit the lines
+            for wrapped_line in wrapped_text:
+                rendered_text = self.base_font.render(wrapped_line, True, self.DEFAULT_TEXT_COLOR)
+
+                bound_rect.width = max(bound_rect.width, rendered_text.get_width())
+                bound_rect.height += self.TEXTBOX_HEIGHT
+
+                lines.append(rendered_text)
+
+        # Adding the finish line with a hint to close the notification's window
+        if (show_close_hint):
+            end_line = self.base_font.render('[Leertaste] um fortzufahren',
+                                            True,
+                                            self.DEFAULT_TEXT_COLOR)
+            
+            bound_rect.width = max(bound_rect.width, end_line.get_width())
+            bound_rect.height += 2 * self.TEXTBOX_HEIGHT
+
+            lines.append(end_line)
+
+        # Centering note's coords, if specified
+        if (pos[0] == -1):
+            pos = (self._res_x / 2, pos[1])
+        if (pos[1] == -1):
+            pos = (pos[0], self._res_y / 2)
+
+        # Adjusting text's first line's position to the given point
+        # Note: the coords are considered to begin at the top-left corner
+        text_pos = (pos[0], pos[1] - bound_rect.height / 2)
+        # and adjusting bound rect's properties
+        bound_rect.x = pos[0] - bound_rect.width / 2 - self.CHAR_WIDTH
+        bound_rect.y = pos[1] - bound_rect.height / 2 - 0.025 * self.TEXTBOX_HEIGHT
+        bound_rect.width += 2 * self.CHAR_WIDTH
+
+        # Saving the notification
+        note = {
+            'ID': note_id,
+            'TEXT': lines,
+            'POSITION': text_pos,
+            'BOUND_RECT': bound_rect,
+            'BACKGROUND_COLOR': self.NOTE_BACKGROUND,
+            'BOUND_COLOR': self.NOTE_BOUND_COLOR
+        }
+        self.NOTES.append(note)
+    def remove_notes(self):
+        """
+        Resets the note's list and disables their's showing.
+        """
+
+        self.NOTES.clear()
+        self._is_notified = False
+    def _draw_note_box(self):
+        # Getting the first note on the list
+        note = self.NOTES[0]
+
+        # Drawing background rect
+        pygame.draw.rect(self._window,
+                         note['BACKGROUND_COLOR'],
+                         note['BOUND_RECT'])
+        # Drawing the bound of the box
+        pygame.draw.rect(self._window,
+                         note['BOUND_COLOR'],
+                         note['BOUND_RECT'],
+                         2)
+        # And finally the notification's text
+        lines = note['TEXT']
+        start_pos = note['POSITION']
+        for i in range(len(lines) - 1):
+            # Centering each line horizontally around the start point
+            # and shifting it downwards
+            blit_pos = (start_pos[0] - lines[i].get_width() / 2,
+                        start_pos[1] + i * self.TEXTBOX_HEIGHT)
+            self._window.blit(lines[i], blit_pos)
+        
+        # Drawing the last line
+        end_line = lines[len(lines) - 1]
+        blit_pos = (start_pos[0] - end_line.get_width() / 2,
+                    start_pos[1] + (len(lines) - 1) * self.TEXTBOX_HEIGHT)
+        # Leaving one line space to the last one
+        if ((len(lines) + 0.1) * self.TEXTBOX_HEIGHT < note['BOUND_RECT'].height):
+            blit_pos = (blit_pos[0], blit_pos[1] + self.TEXTBOX_HEIGHT)
+        
+        self._window.blit(end_line, blit_pos)
+
     def close(self):
         """
         Finishes pygame and closes the app.

@@ -10,6 +10,7 @@ class Command():
         self.info_txt = "This is a info text, it texts infos"
         self.command_list = "This is a help texts , it texts helps"
         self.help_txt = {"placeholder" : "This is a help text, it texts helps"}
+        self.guide_txt = "Text to show, if user requested a guide w/o selecting an option at the beginning xd"
         self.welcome_txt = "Text to show at the start"
         self.start_txt = "Text to show after a game has started"
         self.end_txt = "Text to show after a game is finished"
@@ -19,6 +20,7 @@ class Command():
         self.__get_command_txt_from_json()
         
         self.commands = {
+            "/guide"     :   self.load_notes,
             "/help"      :   self.__help,
             "/info"      :   self.__info,
             "/newgame"   :   self.__newgame,
@@ -33,6 +35,15 @@ class Command():
             "__/finish"  :   self.__print_end_message
         }
         
+        self.is_guide_required = False
+        # A placeholder for guide's preview's messages
+        self._guide_messages = {}
+        # A placeholder for the MazeScreen's note
+        self.rules_note = ['id',
+                            "Text with game rules to show on the MazeScreen",
+                           [-1, -1],
+                           -1]
+
         self.__print_welcome_message()
         
     def execute(self, input):
@@ -55,16 +66,44 @@ class Command():
     
     
     def __newgame(self):
+        self.__clear()
         self.__print_welcome_message()
         self.game.reset()
-        self.game.chat_window.add_message(self.start_txt)
         
     
     def __restart(self):
+        self.__clear()
         self.game.restart()
-        self.game.chat_window.add_message(self.start_txt)
-    
-    
+
+
+    def show_guide_messages(self, note_id : str = 'blank'):
+        """
+        Adds pre-loaded guide messages related to the note with
+        given note_id. If no guide option was selected, shows the
+        default message instead.
+
+        Args:
+            note_id (str): The id of a note to show messages for.
+                If invalid id is given, returns w/o doing anything.
+                ('blank' by default).
+        """
+
+        if (not note_id in self._guide_messages.keys()):
+            return
+        
+        self.__clear()
+        for i in range(len(self._guide_messages[note_id])):
+            line = self._guide_messages[note_id][i][0]
+            author = self._guide_messages[note_id][i][1]
+
+            if (author == 'Player'):
+                author = self.game.player.name
+
+            self.game.chat_window.add_message(line, author)
+        
+        self._guide_messages.pop(note_id)
+
+
     def __clear(self):
         self.game.chat_window.clear_chat()
 
@@ -85,12 +124,11 @@ class Command():
 
     def __print_welcome_message(self):
         self.__clear()
-        self.game.chat_window.add_message("      __  __     ______   __      __         ")
-        self.game.chat_window.add_message("     /\ \_\ \   /\__  _\ /\ \  _  \ \        ")
-        self.game.chat_window.add_message("     \ \  __ \  \/_/\ \/ \ \ \/ \".\ \       ")
-        self.game.chat_window.add_message("      \ \_\ \_\    \ \_\  \ \__/\".~\_\      ")
-        self.game.chat_window.add_message("       \/_/\/_/     \/_/   \/_/   \/_/       ")
-        self.game.chat_window.add_message("*********************************************")
+        self.game.chat_window.add_message("      __  __     ______   __     __           "
+                                        + "|     /\ \_\ \   /\__  _\ /\ \  _ \ \         "
+                                        + "|     \ \  __ \  \/_/\ \/ \ \ \/ \".\ \       "
+                                        + "|      \ \_\ \_\    \ \_\  \ \__/\".~\_\      "
+                                        + "|       \/_/\/_/     \/_/   \/_/   \/_/       ")
         
         self.game.chat_window.add_message(self.welcome_txt)
     
@@ -123,6 +161,7 @@ class Command():
                 self.info_txt = data["info_text"]
                 self.command_list = data["command_list"]
                 self.help_txt = data["help_text"]
+                self.guide_txt = data["guide_text"]
                 self.welcome_txt = data["welcome_text"]
                 self.start_txt = data["start_text"]
                 self.end_txt = data["end_text"]
@@ -137,7 +176,57 @@ class Command():
         except OSError as e: 
             print("There was an Error while reading a File")
             print(e)
+    def load_notes(self, load_messages = False):
+        """
+        Loads and adds pre-defined guiding notes to the chat and maze screens.
+
+        Args:
+            load_messages (bool, optional):
+                An addition flag to load support messages for a guide.
+                (False by default).
+        """
         
+        # If user hasn't selected the option, show the default message
+        if (not self.is_guide_required):
+            self.game.chat_window.add_message(self.guide_txt, 'System')
+            return
+        
+        notes = {}
+        # Reading the file with notes
+        file_guide_texts = Path(__file__).parent / "assets" / "guide_texts.json"
+        file_guide_texts.resolve()
+        with open(file_guide_texts) as json_file:
+            notes = json.load(json_file)
+        # and adding them to the chat screen
+        for key in notes.keys():
+            for i in range(len(notes[key])):
+                note_id = f'{key}_{i + 1}'
+                # Saving a rules' note separately
+                # to add after the guide is complete
+                if (key == 'RULES'):
+                    self.rules_note = [note_id,
+                                        notes[key][i][0],
+                                        notes[key][i][1],
+                                        notes[key][i][2]]
+                    continue
+
+                self.game.chat_window.add_note(note_id,
+                                               notes[key][i][0],
+                                               notes[key][i][1],
+                                               notes[key][i][2])
+
+        # If notes've been loaded for the second time in a session,
+        # don't load the preview's messages
+        if (not load_messages):
+            return
+        
+        # Reading the file with notes' messages
+        file_guide_messages = Path(__file__).parent / "assets" / "guide_messages.json"
+        file_guide_messages.resolve()
+        with open(file_guide_messages) as json_file:
+            self._guide_messages = json.load(json_file)
+
+
     def __get_help_txt_from_chatgpt(self):
         
         message = self.game.chatgpt.construct_message(userInput=self.game.prompt, system_prompt=self.help_prompt)

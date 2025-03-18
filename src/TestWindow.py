@@ -47,7 +47,7 @@ def run_maze():
     is_running = True
 
     while (is_running):
-        maze_window.update(17)
+        maze_window.update()
         is_running = not maze_window.is_quit
 
     maze_window.close

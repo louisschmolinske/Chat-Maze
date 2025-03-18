@@ -1,0 +1,62 @@
+{
+    "CHAT_2" : [
+        [
+            "So sehen deine Nachrichten aus.",
+            "You"
+        ]
+    ],
+    "CHAT_3" : [
+        [
+            "Hier ist eine Nachricht von deiner Figur. Jede hat eigene Farbe (~ UwU)~",
+            "Player"
+        ],
+        [
+            "Und das ist eine Systemnachricht :) So werden angelegte Strafen gemeldet.",
+            "System"
+        ]
+    ],
+    "MOVES_1": [
+        [
+            "geh nach links",
+            "You"
+        ],
+        [
+            "Oke, wie du sagst. Ich laufe soweit, bis ich eine Wand treffe.",
+            "Player"
+        ]
+    ],
+    "CHARS_1": [
+        [
+            "Ich wuerde Sie bitten, einen passenden Vokabular zu verwenden.",
+            "Prinz Reginald"
+        ],
+        [
+            "Du *********, halt **********! Ich hab echt kein Bock, dein Murmeln zu hoeren!",
+            "Clyde"
+        ],
+        [
+            "Was ist rechts und links? Ich verstehe dich nicht wirklich.",
+            "Sophia"
+        ]
+    ],
+    "CHARS_2": [
+        [
+            "geh runter",
+            "You"
+        ],
+        [
+            "Ich muss Ihnen leider mitteilen, dass Ihre Sprache sich recht arrogant klingt. Ich bitte Sie, respektvoll mit Ihren Kommilitonen zu sprechen.",
+            "Prinz Reginald"
+        ],
+        [
+            "Ploetzlich merkst du, dass es im Labyrinth sehr sehr dunkel wird. Du siehst nun auch nicht viel weiter als dein Verbuendeter.",
+            "System"
+        ]
+    ],
+    "MAZE_2" : [
+        [
+            "Ich muss unbedingt von diesem Ort raus. Vielleicht gibt es irgendwo einen Ausgang?",
+            "Player"
+        ]
+    ]
+}

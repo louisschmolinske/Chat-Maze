@@ -83,7 +83,8 @@ class GameHandler():
             self._DEBUFF_INFOS = data
 
         self._PROMPT_LIBRARY = {}
-        self.prompt = [] # [name, promptLine]
+        # [name, promptLine, promptHints]
+        self.prompt = []
         
         # Loading prompt library and choosing a start ChatGPT prompt
         _file_prompts = Path(__file__).parent / "assets" / "prompts.json"
@@ -106,9 +107,12 @@ class GameHandler():
         self.maze = self._mazeGenerator.get_preset(self._startMazePreset)
         
         # Debuffing variables
-        self.debuffDuration = 0
-        self.renderDistance = 17
-        self.rotationCounter = 0
+        self.appliedDebuffs = {
+            "ROTATION": 0,
+            "BLINDNESS": [0, 17],
+            "INVISIBILITY": 0,
+            "HINT": ''
+        }
         
         # Finish flag
         self.isGameOver = False        
@@ -158,9 +162,10 @@ class GameHandler():
         keyList = list(self._PROMPT_LIBRARY[level].keys())
         key = random.choice(keyList)
         
-        promptLine = self._PROMPT_LIBRARY[level][key]
+        promptLine = self._PROMPT_LIBRARY[level][key][0]
+        promptHints = self._PROMPT_LIBRARY[level][key][1].copy()
 
-        self.prompt = [key, promptLine]
+        self.prompt = [key, promptLine, promptHints]
         print(f"In this round ChatGPT is {key}")
 
     # endregion
@@ -233,7 +238,7 @@ class GameHandler():
         
         startSection = self._activeMazePreset[-1]
         # Stock player position (in non-rotated maze)
-        playerPosition = player.get_rotated_position(4 - self.rotationCounter);
+        playerPosition = player.get_rotated_position(4 - self.appliedDebuffs["ROTATION"]);
         
         # bridge = [target_section, start_point (active section), end_point]
         for bridge in graph[startSection]:
@@ -253,7 +258,7 @@ class GameHandler():
         if not sectionSwitched:
             return
         
-        for i in range(self.rotationCounter):
+        for i in range(self.appliedDebuffs["ROTATION"]):
             # Rotating target_section by same angle as start_section
             self.__maze_rotation(player= player, debuffApplied= False)
     
@@ -293,6 +298,13 @@ class GameHandler():
             
             print(f"{self._DEBUFFS[choice][0]} were applied")
         
+        self.appliedDebuffs["HINT"] = ''
+        # Providing a random hint, if there's any left
+        if (len(self.prompt[2]) != 0):
+            hintIndex = random.randint(0, len(self.prompt[2]) - 1)
+            # and removing it to avoid duplicates
+            self.appliedDebuffs["HINT"] = self.prompt[2].pop(hintIndex)
+
         # Packing applied debuffs' descriptions
         debuffInfosList = []
         for debuff in debuffList:
@@ -315,14 +327,18 @@ class GameHandler():
         Returns:
             None : Doesn't return any value.
         """
-        # A flag to avoid unnecessary debuff clearance
-        isDebuffExpired = self.debuffDuration == 1
+
+        # Flags to avoid unnecessary debuff clearance
+        isBlindnessExpired = self.appliedDebuffs["BLINDNESS"][0] == 1
+        isInvisExpired = self.appliedDebuffs["INVISIBILITY"] == 1
         
-        self.debuffDuration = max(0, self.debuffDuration - 1)
-        # Removing all temporary debuffs by expiring their duration
-        if isDebuffExpired:
-            
-            self.renderDistance = 17
+        self.appliedDebuffs["BLINDNESS"][0] = max(0, self.appliedDebuffs["BLINDNESS"][0] - 1)
+        self.appliedDebuffs["INVISIBILITY"] = max(0, self.appliedDebuffs["INVISIBILITY"] - 1)
+
+        # Removing expired temporary debuffs
+        if (isBlindnessExpired):
+            self.appliedDebuffs["BLINDNESS"][1] = 17
+        if (isInvisExpired):
             player.hide(False)
         
     def get_game_stats(self):
@@ -332,11 +348,19 @@ class GameHandler():
         
         Returns
         ----------
-            list[maze, [debuffDuration, renderDistance, rotationCounter]]
-                List of all by debuffs affected variables.
+            list[maze, dict[str : int]]
+                List with active maze and applied debuffs:
+                rotation, blindness and invisibility.
         """
-        return [self.maze, [self.debuffDuration, self.renderDistance, self.rotationCounter]]    
+        return {'MAZE': self.maze, 'DEBUFFS': self.appliedDebuffs}    
     
+    def clear_char_hint(self):
+        """
+        Removes the last char's hint line from related dict.
+        """
+
+        self.appliedDebuffs["HINT"] = ''
+
     def __maze_rotation(self, player: Player, debuffApplied: bool = True):
         """
         Rotates active maze 1 time using MazeGenerator.rotate_maze()\n
@@ -353,7 +377,10 @@ class GameHandler():
             None : Doesn't return any value.
         """
         # Increment rotationCounter if debuff was applied
-        self.rotationCounter = (self.rotationCounter + 1) % 4 if debuffApplied else self.rotationCounter
+        if (debuffApplied):
+            self.appliedDebuffs["ROTATION"] = (self.appliedDebuffs["ROTATION"] + 1) % 4
+        
+        # and rotating the maze with the player one time
         self.maze = self._mazeGenerator.rotate_maze(self.maze)
         
         newPosition = player.get_rotated_position()
@@ -371,8 +398,8 @@ class GameHandler():
         Returns:
             None : Doesn't return any value.
         """
-        self.renderDistance = 4
-        self.debuffDuration = self._difficulty[2]
+        self.appliedDebuffs["BLINDNESS"][0] = self._difficulty[2]
+        self.appliedDebuffs["BLINDNESS"][1] = 4
     
     def __random_move(self, player: Player):
         """
@@ -426,7 +453,7 @@ class GameHandler():
             None : Doesn't return any value.
         """
         player.hide(True)
-        self.debuffDuration = self._difficulty[2]
+        self.appliedDebuffs["INVISIBILITY"] = self._difficulty[2]
     
     # endregion
     # region [End-, restart and idle states]
@@ -448,10 +475,19 @@ class GameHandler():
             None : Doesn't return any value.
         """
         # Removing debuffs
-        self.debuffDuration = 1
-        self.reduce_debuffs(player)
-        self.rotationCounter = 0
+        self.appliedDebuffs = {
+            "ROTATION": 0,
+            "BLINDNESS": [0, 17],
+            "INVISIBILITY": 0,
+            "HINT": ''
+        }
+        player.isHidden = False
         
+        # Reloading character's hints
+        for diff in self._PROMPT_LIBRARY.keys():
+            if (self.prompt[0] in self._PROMPT_LIBRARY[diff].keys()):
+                self.prompt[2] = self._PROMPT_LIBRARY[diff][self.prompt[0]][1].copy()
+
         # Restarting active maze preset
         self._activeMazePreset = self._startMazePreset
         self.maze = self._mazeGenerator.get_preset(self._activeMazePreset)
