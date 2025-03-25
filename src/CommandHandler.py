@@ -126,7 +126,10 @@ class Command():
         self.game.chat_window.add_message("Die Spracheingabe ist nun deaktiviert", "System")
 
     def __timer(self):
-        self.game.chat_window.add_message("Du hast " + str(self.playTime) + "s gebraucht für dieses Maze.", "System")
+        if self.playTime == -1:
+            self.game.chat_window.add_message("Kein Timer - Runde vorzeitig beendet.", "System")
+        else:
+            self.game.chat_window.add_message("Du hast " + str(self.playTime) + "s gebraucht für dieses Maze.", "System")
         
 
     def __print_welcome_message(self):
