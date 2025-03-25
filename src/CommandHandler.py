@@ -125,8 +125,8 @@ class Command():
         self.game.audio_mode = False
         self.game.chat_window.add_message("Die Spracheingabe ist nun deaktiviert", "System")
 
-    def __timer(self, time):
-        self.game.chat_window.add_message("Du hast " + self.playTime + "s gebraucht für dieses Maze.", "System")
+    def __timer(self):
+        self.game.chat_window.add_message("Du hast " + str(self.playTime) + "s gebraucht für dieses Maze.", "System")
         
 
     def __print_welcome_message(self):
@@ -142,7 +142,7 @@ class Command():
     def __print_start_message(self):
         self.game.chat_window.add_message(self.start_txt)
 
-    def __print_end_message(self, time):
+    def __print_end_message(self):
 
         
         self.game.chat_window.add_message("*********************************************")
