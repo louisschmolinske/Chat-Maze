@@ -16,6 +16,8 @@ class Command():
         self.end_txt = "Text to show after a game is finished"
         self.help_prompt = "Du bekommst einen Text übergeben. Bitte fass ihn in drei Sätzen zusammen."        
         self.quack_txt = "quack"
+
+        self.playTime = -1
         
         self.__get_command_txt_from_json()
         
@@ -56,7 +58,9 @@ class Command():
         
         return True
     
-    
+    def setPlayTime(self, time):
+        self.playTime = time
+
     def __help(self):
         promptKey = self.game.prompt[0]
         self.game.chat_window.add_message(self.help_txt.get(promptKey), promptKey)
@@ -120,6 +124,9 @@ class Command():
     def __audio_off(self):
         self.game.audio_mode = False
         self.game.chat_window.add_message("Die Spracheingabe ist nun deaktiviert", "System")
+
+    def __timer(self, time):
+        self.game.chat_window.add_message("Du hast " + self.playTime + "s gebraucht für dieses Maze.", "System")
         
 
     def __print_welcome_message(self):
@@ -135,13 +142,16 @@ class Command():
     def __print_start_message(self):
         self.game.chat_window.add_message(self.start_txt)
 
-    def __print_end_message(self):
+    def __print_end_message(self, time):
+
+        
         self.game.chat_window.add_message("*********************************************")
         self.game.chat_window.add_message("*            --Congratulations--            *")
         self.game.chat_window.add_message("*********************************************")
 
         self.game.chat_window.add_message(self.end_txt, "")
         self.__info()
+        self.__timer()
     
     def __quack(self):
         self.game.chat_window.add_message(self.quack_txt, "System")
