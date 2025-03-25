@@ -110,7 +110,8 @@ class Game():
         
         self._gameHandler = GameHandler()
         # Setting start idle frame (maze)
-        self.maze = self._gameHandler.get_game_stats()[0]
+        self._gameStats = self._gameHandler.get_game_stats()
+        self.maze = self._gameStats['MAZE']
         # and a timer for switching idle frames
         self._idleTimer = threading.Timer(self.maze[3], self.__switch_idle_frame)
         
@@ -124,16 +125,23 @@ class Game():
         self._commandHandler = Command(self)
         
         self.player = Player(self.maze[1])
+
         self._maze_window_queue = game_data_queue
-        self._maze_window_queue.put((self.player, self.maze, 17, self.chat_window.is_quit))
+        data_dict = {
+            'PLAYER': self.player,
+            'STATS': self._gameStats,
+            'RUN': self.chat_window.is_quit,
+            'NOTE': None
+        }
+        self._maze_window_queue.put(data_dict)
 
         self.__choose_difficulty()
-        # Print start message
-        self._commandHandler.execute("__/start")
         
-        self.prompt = self._gameHandler.prompt               # [name, promptLine]
-        self._gameStats = self._gameHandler.get_game_stats() # [[(active)maze], [debuffDuration, renderDistance, rotationCounter]]
-        self.maze = self._gameStats[0]
+        # [name, promptLine, [promptHints]]
+        self.prompt = self._gameHandler.prompt
+        # [[(active)maze], debuffs[str : int[]/int/str]] (see the method's body)
+        self._gameStats = self._gameHandler.get_game_stats()
+        self.maze = self._gameStats['MAZE']
         
         self.audio_mode = False
         self._audio_is_ready_event = threading.Event()
@@ -205,8 +213,16 @@ class Game():
                 self.__run_idle()
                 continue
 
-            self.__update_game_stats()
+            if (len(self.chat_window.NOTES) != 0):
+                self._gameHandler.clear_char_hint()
+                self._commandHandler.show_guide_messages(self.chat_window.NOTES[0]['ID'])
+                # Adding the rules' box after the guide is complete
+                if (len(self.chat_window.NOTES) == 1):
+                    self._gameHandler.clear_char_hint()
+                    self.__update_game_stats(self._commandHandler.rules_note)
 
+        # Final update to close maze window
+        self.__update_game_stats()
 
     def close(self):
         """
@@ -221,7 +237,13 @@ class Game():
         self._chatGPT_thread.join()
         self.chat_window.close()
 
-        self._maze_window_queue.put((self.player, self.maze, self._gameStats[1][1], self.chat_window.is_quit))
+        data_dict = {
+            'PLAYER': self.player,
+            'STATS': self._gameStats,
+            'RUN': self.chat_window.is_quit,
+            'NOTE': None
+        }
+        self._maze_window_queue.put(data_dict)
 
 
     def _get_user_input(self):
@@ -291,13 +313,19 @@ class Game():
             
             self.player.move(mVector)
             # * The maze and player are displayed on separate Process
-            # * bcs of pygame for now :)
-            self._maze_window_queue.put((self.player, self.maze, self._gameStats[1][1], self.chat_window.is_quit))
+            # * bcs of pygame :)
+            data_dict = {
+                'PLAYER': self.player,
+                'STATS': self._gameStats,
+                'RUN': self.chat_window.is_quit,
+                'NOTE': None
+            }
+            self._maze_window_queue.put(data_dict)
 
             time.sleep(0.3)
         
         # Stock player position (in non-rotated maze)
-        position = self.player.get_rotated_position(4 - self._gameStats[1][2])
+        position = self.player.get_rotated_position(4 - self._gameStats['DEBUFFS']['ROTATION'])
         # Console output of player position for debugging
         print(f"[Movement stopped]\nPlayer position: {position}")
 
@@ -358,8 +386,11 @@ class Game():
         if mVector == [-1, -1]:
                 self.__rough_request_debuff()
         elif mVector != [0,0]:
-            self.__move_until_wall(mVector)    
+            self.__move_until_wall(mVector)
+            self._gameHandler.clear_char_hint()    
         
+        self.__update_game_stats()
+
         return chatGPT_content
     
     
@@ -410,7 +441,7 @@ class Game():
         """
         self.__stop_idle()
         self._gameHandler.reset_game(self.player)
-        self.__update_game_stats()
+        self.__update_game_stats('CLEAR')
         
         # gameStats will be additionally updated here
         self.__choose_difficulty()
@@ -429,8 +460,12 @@ class Game():
         """
         self.__stop_idle()
         self._gameHandler.restart_game(self.player)
+        if (self._commandHandler.is_guide_required):
+            self._commandHandler.load_notes(load_messages= True)
+        else:
+            self._commandHandler.execute('__/start')
 
-        self.__update_game_stats()
+        self.__update_game_stats('CLEAR')
 
         self.chat_window.update()
         
@@ -440,40 +475,105 @@ class Game():
        
     def __choose_difficulty(self):
         """
-        Lets the user choose the next difficulty and start a new game.\n
-        The choice is given to GameHandler instance to receive\n
+        Lets the user choose the next difficulty and start a new game
+        whether with a tutorial or not.
+        The choice is given to GameHandler instance to receive
         a ChatGPT prompt and selected maze.
 
         Returns:
             None : Doesn't return any value.
         """
+
+        # Asking for a difficulty
         options = ["TEST", "EASY", "NORMAL", "HARD"]
-        self.chat_window.add_message("Please choose a difficulty: EASY, NORMAL, HARD",
-                                     "System")
+        self.chat_window.add_message('Wähle dein Schwierigkeitsgrad aus:|[E]ASY / [N]ORMAL / [H]ARD',
+                                     'System')
         level = ""
-        
         while level == "":
             self.chat_window.update()
-            level = self.chat_window.get_user_input().upper()
+            user_input = self.chat_window.get_user_input()
             
             # Drawing idle frame (maze)
             self.__run_idle()
             
-            if level == "":
+            if (user_input == ""):
                 continue
-            if not level in options:
-                self.chat_window.add_message("A valid one, please.", "System")
-                level = ""
-                print(f"<{level}>")
-        
+            
+            # Showing user's input and validating it
+            self.chat_window.add_message(user_input, 'You')
+            level = user_input.upper()
+            
+            if (len(level) == 1):
+                for option in options:
+                    if (level[0] == option[0]):
+                        level = option
+                        break
+            if (level in options):
+                break
+
+            self.chat_window.add_message('Einen gültigen bitte -_- (den 1. Buchstaben einzugeben reicht):|[E]ASY, [N]ORMAL, [H]ARD.',
+                                         'System')
+            level = ""
+
+        print(f'Difficulty: <{level}>')
+
+        # Asking for a tutorial
+        self.chat_window.add_message('Willst du eine kurze Anleitung anschauen?|[J]a / [N]ein',
+                                     'System')
+        guide = ''
+        while guide == '':
+            self.chat_window.update()
+            guide = self.chat_window.get_user_input()
+            
+            # Drawing idle frame (maze)
+            self.__run_idle()
+        # Showing user's input and processing it
+        self.chat_window.add_message(guide, 'You')
+        self.chat_window.update()
+
+        is_guide_required = guide[0].upper() == 'J'
+        print(f'Guide required: <{is_guide_required}>')
+
+        # Stopping idle animation
+        self.__stop_idle()
+        # Setting the session
         self._gameHandler.set_level(self.player, level)
+
+        # Showing session's info to the user
+        self.chat_window.add_message(f'Lade das Maze: {self._gameHandler._startMazePreset}', 'System')
+        self.chat_window.update()
+        time.sleep(2)
+        self.chat_window.add_message(f'In dieser Runde spielst du mit: {self.player.name}', 'System')
+        self.chat_window.update()
+        time.sleep(3)
+
+        # Why not (。・ω・。)
+        good_luck_message = 'Viel Spass!'
+        if (self._gameHandler._difficulty == 'HARD'):
+            good_luck_message = 'Viel Erfolg.'
+        if (self._gameHandler._startMazePreset == 'maze_3.3.0'):
+            good_luck_message = '[ ]'
+
+        self.chat_window.add_message(good_luck_message, 'System')
+        self.chat_window.update()
+        time.sleep(2)
+
+        # Preparing the game
         self.__update_game_stats()
         self.prompt = self._gameHandler.prompt
 
-        self.__stop_idle()
+        # Clearing the chat
         self.chat_window.clear_chat()
-        
-       
+        # and loading the tutorial if requested
+        if (is_guide_required):
+            self._commandHandler.is_guide_required = True
+            self._commandHandler.load_notes(load_messages= True)
+        else:
+            # otherwise showing the default start message
+            self._commandHandler.is_guide_required = False
+            self._commandHandler.execute('__/start')
+
+
     def __get_chatgpt_response(self, chatgpt, prompt):
         """
         Retrieves and processes responses from the ChatGPT model.
@@ -580,18 +680,31 @@ class Game():
         self.__update_game_stats()
 
     
-    def __update_game_stats(self):
+    def __update_game_stats(self, maze_note : list = None):
         """
         Gets new gameStats[] with active(switched/rotated) maze\n
         as well as debuff's infos.
+
+        maze_note (list or str):
+            A note to add to the MazeScreen bound to this game.
+            Pass 'CLEAR' to remove all notes from MazeScreen.
+            (None by default).
                 
         Returns:
             None : Doesn't return any value.
         """
-        self._gameStats = self._gameHandler.get_game_stats()      #[[(active)maze], [debuffDuration, renderDistance, rotationCounter]]
-        self.maze = self._gameStats[0]
+        
+        #[[(active)maze], appliedDebuffs[str : int or int[]]]
+        self._gameStats = self._gameHandler.get_game_stats()
+        self.maze = self._gameStats['MAZE']
 
-        self._maze_window_queue.put((self.player, self.maze, self._gameStats[1][1], self.chat_window.is_quit))
+        data_dict = {
+            'PLAYER': self.player,
+            'STATS': self._gameStats,
+            'RUN': self.chat_window.is_quit,
+            'NOTE': maze_note
+        }
+        self._maze_window_queue.put(data_dict)
 
 
     def __clear_queues(self):
