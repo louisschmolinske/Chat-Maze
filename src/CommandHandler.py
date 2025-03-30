@@ -46,8 +46,8 @@ class Command():
 
         self.__print_welcome_message()
         
-    def execute(self, input):
-        command = self.commands.get(input.lower().strip(), None)
+    def execute(self, user_input):
+        command = self.commands.get(user_input.lower().strip(), None)
 
         if command == None:
             return False
