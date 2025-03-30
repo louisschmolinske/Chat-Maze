@@ -158,7 +158,7 @@ class Game():
             self.chara_reply_queue = queue.Queue()
             self.ai_opponent_thread = threading.Thread(target=self.__get_ai_opponent_response, kwargs={
                 "sys_prompt_solve_maze"     :   "",
-                "sys_prompt_answer"         :   ""
+                "sys_prompt_answer"         :   self._gameHandler.ai_opponent_prompt
             })
             self.ai_opponent_thread.start()
         
