@@ -142,6 +142,7 @@ class GameHandler():
         
         self.__set_random_maze(level)
         self.__set_random_prompt(level)
+        self.__set_ai_prompt(level)
 
         player.change_name(self.prompt[0])
         player.set_position(self.maze[1])
@@ -166,8 +167,11 @@ class GameHandler():
         promptHints = self._PROMPT_LIBRARY[level][key][1].copy()
 
         self.prompt = [key, promptLine, promptHints]
+        
+        self.ai_opponent_prompt = self._PROMPT_LIBRARY["AI_PROMPTS"]["chra_response_propt"].copy()
+        
         print(f"In this round ChatGPT is {key}")
-
+    
     # endregion
     # region [Maze-look-ups and switching]
     # These are methods to interact with maze maps
