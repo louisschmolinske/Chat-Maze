@@ -142,7 +142,6 @@ class GameHandler():
         
         self.__set_random_maze(level)
         self.__set_random_prompt(level)
-        self.__set_ai_prompt(level)
 
         player.change_name(self.prompt[0])
         player.set_position(self.maze[1])
@@ -168,7 +167,7 @@ class GameHandler():
 
         self.prompt = [key, promptLine, promptHints]
         
-        self.ai_opponent_prompt = self._PROMPT_LIBRARY["AI_PROMPTS"]["chra_response_propt"].copy()
+        self.ai_opponent_prompt = self._PROMPT_LIBRARY["AI_PROMPTS"]["chra_response_propt"]
         
         print(f"In this round ChatGPT is {key}")
     
