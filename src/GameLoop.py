@@ -269,7 +269,7 @@ class Game():
         while not self._gameOver_event.is_set():
             try:
                 chara_reply = self.chara_reply_queue.get(False)
-                if chara_reply[1]:
+                if chara_reply[1] == True:
                     maze_solution = maze_solution[1:]
                 
                 next_move = maze_solution[0]
@@ -371,7 +371,7 @@ class Game():
             Character message from the maze.
         """
         mVector = [0, 0]
-        move_success = True
+        move_success = False
         
         try:
             data = self._chatgpt_queue.get(False)
