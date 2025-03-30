@@ -226,6 +226,7 @@ class Game():
 
         data_dict = {
             'PLAYER': self.player,
+            'OPPONENT': self.opponent,
             'STATS': self._gameStats,
             'RUN': self.chat_window.is_quit,
             'NOTE': None
@@ -342,6 +343,7 @@ class Game():
             # * bcs of pygame :)
             data_dict = {
                 'PLAYER': self.player,
+                'OPPONENT': self.opponent,
                 'STATS': self._gameStats,
                 'RUN': self.chat_window.is_quit,
                 'NOTE': None
@@ -368,6 +370,7 @@ class Game():
             self.chat_window.add_message(debuff, "System")
 
     
+    # TODO: Differ answers between both players
     def __apply_movement(self):
         """
         Retrieves the movement vector from the ChatGPT response.
@@ -375,7 +378,7 @@ class Game():
         This method fetches the movement vector from the ChatGPT response queue.
         It also calls the display/audio methods of the screen class in order to display/playback the ChatGPT response.
         
-        It then moves the player or applays debuffs.
+        It then moves the player or applies debuffs.
 
         Parameters
         ----------
@@ -389,6 +392,7 @@ class Game():
         mVector = [0, 0]
         
         try:
+            # * Pay attention to this access
             data = self._chatgpt_queue.get(False)
         except queue.Empty as e:
             return ""
@@ -402,7 +406,7 @@ class Game():
         else:
             self.chat_window.add_message(chatGPT_content, self.prompt[0])
         
-        # play ChatGpt message as audio if audio is turnd on  
+        # play ChatGpt message as audio if audio is turned on  
         if (self.audio_mode):
             self._audio_is_ready_event.wait()
             self._audio_handler.play()
@@ -520,10 +524,30 @@ class Game():
         is_guide_required = guide[0].upper() == 'J'
         print(f'Guide required: <{is_guide_required}>')
 
+        # Asking for the AI-opponent
+        self.ai_opponent_enabled = False
+        if (level != 'HARD'):
+            self.chat_window.add_message('Willst du gegen einen KI spielen?|[J]a / [N]ein',
+                                        'System')
+            ai_opponent = ''
+            while ai_opponent == '':
+                self.chat_window.update()
+                ai_opponent = self.chat_window.get_user_input()
+                
+                # Drawing idle frame (maze)
+                self.__run_idle()
+            # Showing user's input and processing it
+            self.chat_window.add_message(ai_opponent, 'You')
+            self.chat_window.update()
+
+            self.ai_opponent_enabled = ai_opponent[0].upper() == 'J'
+        print(f"AI-opponent enabled: <{self.ai_opponent_enabled}>")
+
         # Stopping idle animation
         self.__stop_idle()
         # Setting the session
         self._gameHandler.set_level(self.player, level)
+        self.opponent.set_position(self.player.currentPosition)
 
         # Showing session's info to the user
         self.chat_window.add_message(f'Lade das Maze: {self._gameHandler._startMazePreset}', 'System')
@@ -682,6 +706,7 @@ class Game():
 
         data_dict = {
             'PLAYER': self.player,
+            'OPPONENT': self.opponent,
             'STATS': self._gameStats,
             'RUN': self.chat_window.is_quit,
             'NOTE': maze_note

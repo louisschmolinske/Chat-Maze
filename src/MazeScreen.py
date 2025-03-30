@@ -45,6 +45,7 @@ class MazeScreen(Screen):
 
         self.maze = None
         self.player = None
+        self.opponent = None
     
     def update(self):
         """
@@ -126,7 +127,7 @@ class MazeScreen(Screen):
         pygame.draw.rect(self._window, Colors.WHITE.value, border_rect, 2)
         
         # Checking, if player and maze were handed over
-        if (self.player or self.maze) == None:
+        if (self.player or self.opponent or self.maze) == None:
             return
 
         render_distance = self._applied_debuffs["BLINDNESS"][1]
@@ -134,12 +135,16 @@ class MazeScreen(Screen):
         # Iterating through every field in maze
         for y in range(16):
             for x in range(16):
-                # Calculating, whether field is in render distance or not
-                isRendered = (
+                # Calculating, whether field is in render distance
+                # of one of the players or not
+                is_player_rendered = (
                     (x - render_distance < self.player.currentPosition[0] < x + render_distance) and
                     (y - render_distance < self.player.currentPosition[1] < y + render_distance))
+                is_opponent_rendered = (
+                    (x - render_distance < self.opponent.currentPosition[0] < x + render_distance) and
+                    (y - render_distance < self.opponent.currentPosition[1] < y + render_distance))
                 # If not, do nothing :)
-                if not isRendered:
+                if not (is_player_rendered or is_opponent_rendered):
                     continue
                 
                 # Defining cell as a pygame's rect otherwise
@@ -154,7 +159,11 @@ class MazeScreen(Screen):
                 # If cell is declared as wall,
                 if self.maze[0][y][x] == 1:
                     cell_color = Colors.WHITE.value
+                # or if it lays on opponent's coordinates and the opponent is visible,
+                if self.opponent.currentPosition == [x, y] and (not self.opponent.isHidden):
+                    cell_color = Colors.LIMEGREEN.value
                 # or if it lays on player's coordinates and the player is visible,
+                # * Note: the player has a higher "drawing priority" in this case
                 if self.player.currentPosition == [x, y] and (not self.player.isHidden):
                     cell_color = self.PERSONALITY_COLORS.get(self.player.name,
                                                              Colors.LIMEGREEN.value)
