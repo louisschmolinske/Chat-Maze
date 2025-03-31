@@ -43,6 +43,8 @@ class ChatScreen(Screen):
         # A flag to trigger user's audio recording
         self.is_record_pressed = False
 
+        self.startTime = -1
+
     #region Chat Moderation
     
     def add_message(self, message_text : str, author : str = 'None'):
@@ -71,12 +73,19 @@ class ChatScreen(Screen):
                 lines.append(wrapped_line)
         # and adding the message to the chat history
         self.chat.append((author, lines))
+
     def clear_chat(self):
         self.chat.clear()
 
     #endregion
     #region Input Processing
 
+    def setTimer(self, start):
+        self.startTime = start
+
+    def getCurrentTime(self):
+        return time.perf_counter() - self.startTime
+    
     def _process_pressed_button(self):
         if (len(pygame.event.get(pygame.QUIT)) != 0):
             self.is_quit = True
@@ -137,6 +146,7 @@ class ChatScreen(Screen):
         # Replacing the cursor with the char
         # and adding it to the end again
         self.user_text = self.user_text[:-len(self.INPUT_CURSOR)] + char + self.INPUT_CURSOR
+        
     def _remove_input_char(self):
         # Default removal cursor (just for fun :))
         cursor = self.BACKSPACE_CURSOR
@@ -269,10 +279,12 @@ class ChatScreen(Screen):
             lines = message_components[1]
             # Choosing text's color based on specified author
             color = self.PERSONALITY_COLORS.get(author, self.DEFAULT_TEXT_COLOR)
-
+            title = ''
             line_horizontal_offset = self.base_font.size('| ')[0]
+            title = author + ' [at ' + str(round(self.getCurrentTime())) + 's]'
             if(author == 'You'):
                 line_horizontal_offset = user_line_offset - self.base_font.size(author + ' |')[0]
+                
 
             # Drawing author on a separate line
             if (author != 'None'):
@@ -281,7 +293,9 @@ class ChatScreen(Screen):
                 line_pos = (chat_x_offset + line_horizontal_offset,
                             chat_y_offset + chat_lines_count * self.TEXTBOX_HEIGHT)
                 # and drawing it
-                self._draw_text_line(author, line_pos, color)
+                
+                self._draw_text_line(author, line_pos, color, title)
+                
             
             # Calculating message's column position
             column_pos = (chat_x_offset + 2,
@@ -296,6 +310,8 @@ class ChatScreen(Screen):
             self._draw_message_column(column_pos,
                                       message_lines_count,
                                       color)
+            
+
 
             # Drawing lines
             for line in lines:
@@ -303,6 +319,7 @@ class ChatScreen(Screen):
 
                 line_horizontal_offset = self.base_font.size('| ')[0]
                 if(author == 'You'):
+                    
                     line_horizontal_offset = user_line_offset - self.base_font.size(line + ' |')[0]
 
                 # Calculating line's position
@@ -319,7 +336,8 @@ class ChatScreen(Screen):
 
     def _draw_text_line(self, line : str,
                         text_pos : tuple[int],
-                        color : tuple = DEFAULT_TEXT_COLOR):
+                        color : tuple = DEFAULT_TEXT_COLOR,
+                        title : str = ''):
         """
         Shows given text at the given position on the window.
 
@@ -331,6 +349,8 @@ class ChatScreen(Screen):
         """
 
         # Preparing pygame stuff
+        if title != '':
+            line = title
         text = self.base_font.render(line, True, color)
         text_rect = text.get_rect()
         # and drawing the line
@@ -358,6 +378,8 @@ class ChatScreen(Screen):
         width = round(self.CHAR_WIDTH / 4)
 
         pygame.draw.line(self._window, color, start_pos, end_pos, width)
+
+    
 
     def _reset_input_rect_size(self):
         """

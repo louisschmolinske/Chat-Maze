@@ -151,6 +151,7 @@ class Game():
 
     def startTimer(self):
         self.startTime = time.perf_counter()
+        self.chat_window.setTimer(self.startTime)
 
     def endTimer(self):
         if self.startTime != -1:
@@ -160,7 +161,6 @@ class Game():
         else:
             print("timer was not started")
 
-    
 
     def run(self):
         """

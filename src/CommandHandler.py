@@ -129,7 +129,7 @@ class Command():
         if self.playTime == -1:
             self.game.chat_window.add_message("Kein Timer - Runde vorzeitig beendet.", "System")
         else:
-            self.game.chat_window.add_message("Du hast " + str(self.playTime) + "s gebraucht für dieses Maze.", "System")
+            self.game.chat_window.add_message("Du hast " + str(round(self.playTime)) + "s gebraucht für dieses Maze.", "System")
         
 
     def __print_welcome_message(self):
