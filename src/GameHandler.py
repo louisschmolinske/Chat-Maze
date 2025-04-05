@@ -77,7 +77,7 @@ class GameHandler():
         # Loading debuffs' descriptions
         _file_debuffsTexts = Path(__file__).parent / "assets" / "debuffs_texts.json"
         _file_debuffsTexts.resolve()       
-        with open(_file_debuffsTexts) as json_file:
+        with open(file= _file_debuffsTexts, encoding= 'utf-8') as json_file:
             data = json.load(json_file)
             
             self._DEBUFF_INFOS = data
@@ -89,7 +89,7 @@ class GameHandler():
         # Loading prompt library and choosing a start ChatGPT prompt
         _file_prompts = Path(__file__).parent / "assets" / "prompts.json"
         _file_prompts.resolve()
-        with open(_file_prompts) as json_file:
+        with open(file= _file_prompts, encoding= 'utf-8') as json_file:
             data = json.load(json_file)
             
             self._PROMPT_LIBRARY = data
@@ -109,8 +109,8 @@ class GameHandler():
         # Debuffing variables
         self.appliedDebuffs = {
             "ROTATION": 0,
-            "BLINDNESS": [0, 17],
-            "INVISIBILITY": 0,
+            "BLINDNESS": [[0, 17], [0, 17]],
+            "INVISIBILITY": [0, 0],
             "HINT": ''
         }
         
@@ -267,7 +267,7 @@ class GameHandler():
     # Here are all the debuffs' implementation,
     # their application and reduction.
      
-    def apply_debuffs(self, player: Player) -> list[str]:
+    def apply_debuffs(self, player: Player, get_hint : bool = False) -> list[str]:
         """
         Applies debuffs to a player. The amount of applied debuffs \n
         is defined by selected difficulty. Every debuff can be applied\n
@@ -277,6 +277,9 @@ class GameHandler():
         ----------
             player : Player
                 An instance of a player to apply debuffs onto.
+            get_hint : bool
+                A flag to load a char's hint that should be displayed.
+                (False by default).
         
         Returns
         ----------
@@ -300,7 +303,7 @@ class GameHandler():
         
         self.appliedDebuffs["HINT"] = ''
         # Providing a random hint, if there's any left
-        if (len(self.prompt[2]) != 0):
+        if (get_hint and len(self.prompt[2]) != 0):
             hintIndex = random.randint(0, len(self.prompt[2]) - 1)
             # and removing it to avoid duplicates
             self.appliedDebuffs["HINT"] = self.prompt[2].pop(hintIndex)
@@ -332,12 +335,13 @@ class GameHandler():
         isBlindnessExpired = self.appliedDebuffs["BLINDNESS"][0] == 1
         isInvisExpired = self.appliedDebuffs["INVISIBILITY"] == 1
         
-        self.appliedDebuffs["BLINDNESS"][0] = max(0, self.appliedDebuffs["BLINDNESS"][0] - 1)
-        self.appliedDebuffs["INVISIBILITY"] = max(0, self.appliedDebuffs["INVISIBILITY"] - 1)
+        player_index = 0 if player.name != 'AI_Solver.exe' else 1
+        self.appliedDebuffs["BLINDNESS"][player_index][0] = max(0, self.appliedDebuffs["BLINDNESS"][player_index][0] - 1)
+        self.appliedDebuffs["INVISIBILITY"][player_index] = max(0, self.appliedDebuffs["INVISIBILITY"][player_index] - 1)
 
         # Removing expired temporary debuffs
         if (isBlindnessExpired):
-            self.appliedDebuffs["BLINDNESS"][1] = 17
+            self.appliedDebuffs["BLINDNESS"][player_index][1] = 17
         if (isInvisExpired):
             player.hide(False)
         
@@ -386,20 +390,21 @@ class GameHandler():
         newPosition = player.get_rotated_position()
         player.set_position(newPosition)
     
-    def __blind(self, player: Player = None):
+    def __blind(self, player: Player):
         """
         Reduces render distance and updates current debuffDuration.\n
         
         Parameters
         ----------
-            player : Player = None
-                Optional. Used to fit in delegate calls in apply_debuffs().
+            player : Player
+                The instance of a player to apply blindness onto.
         
         Returns:
             None : Doesn't return any value.
         """
-        self.appliedDebuffs["BLINDNESS"][0] = self._difficulty[2]
-        self.appliedDebuffs["BLINDNESS"][1] = 4
+        player_index = 0 if player.name != 'AI_Solver.exe' else 1
+        self.appliedDebuffs["BLINDNESS"][player_index][0] = self._difficulty[2]
+        self.appliedDebuffs["BLINDNESS"][player_index][1] = 4
     
     def __random_move(self, player: Player):
         """
@@ -453,7 +458,8 @@ class GameHandler():
             None : Doesn't return any value.
         """
         player.hide(True)
-        self.appliedDebuffs["INVISIBILITY"] = self._difficulty[2]
+        player_index = 0 if player.name != 'AI_Solver.exe' else 1
+        self.appliedDebuffs["INVISIBILITY"][player_index] = self._difficulty[2]
     
     # endregion
     # region [End-, restart and idle states]
@@ -477,8 +483,8 @@ class GameHandler():
         # Removing debuffs
         self.appliedDebuffs = {
             "ROTATION": 0,
-            "BLINDNESS": [0, 17],
-            "INVISIBILITY": 0,
+            "BLINDNESS": [[0, 17], [0, 17]],
+            "INVISIBILITY": [0, 0],
             "HINT": ''
         }
         player.isHidden = False

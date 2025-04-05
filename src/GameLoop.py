@@ -449,6 +449,7 @@ class Game():
         Returns:
             None : Doesn't return any value.
         """
+        applied_rotations = self._gameStats['DEBUFFS']['ROTATION']
         debuffInfos = self._gameHandler.apply_debuffs(player, get_hint)
         for debuff in debuffInfos:
             if (get_hint):
@@ -456,6 +457,12 @@ class Game():
             else:
                 message_dict = {'MESSAGE': [debuff, 'System']}
                 self.opponent_chat_queue.put(message_dict)
+        
+        # If a rotation was applied, rotating the opponent as well
+        if (applied_rotations != self._gameHandler.appliedDebuffs['ROTATION']):
+            opponent = self.opponent if player == self.player else self.player
+            newPosition = opponent.get_rotated_position()
+            opponent.set_position(newPosition)
 
     
     def __apply_movement(self, player : Player, mVector : list[int]):
