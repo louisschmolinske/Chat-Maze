@@ -27,10 +27,18 @@ def display_chat(connection_queue : multiprocessing.Queue):
             continue
 
         data = connection_queue.get()
-        if (data['MESSAGE'] != None):
-            chat_window.add_message(message_text= data['MESSAGE'][0],
-                                    author= data['MESSAGE'][1])
-                
+        if (data['MESSAGE'] == None):
+            chat_window.is_quit = True
+            continue
+
+        message_text = data['MESSAGE'][0]
+        author = data['MESSAGE'][1]
+        if (message_text == 'CLEAR'):
+            chat_window.clear_chat()
+            continue
+
+        chat_window.add_message(message_text, author)
+
     chat_window.close()
 
 def display_maze(maze_data_queue : multiprocessing.Queue):
@@ -103,7 +111,7 @@ if __name__ == "__main__":
             "connection_queue": opponent_chat_queue
         }
     )
-    # opponent_chat_process.start()
+    opponent_chat_process.start()
 
     game = Game(maze_data_queue, opponent_chat_queue)
     game.run()

@@ -271,7 +271,7 @@ class ChatScreen(Screen):
             color = self.PERSONALITY_COLORS.get(author, self.DEFAULT_TEXT_COLOR)
 
             line_horizontal_offset = self.base_font.size('| ')[0]
-            if(author == 'You'):
+            if(author == 'You' or author == 'AI_Solver.exe'):
                 line_horizontal_offset = user_line_offset - self.base_font.size(author + ' |')[0]
 
             # Drawing author on a separate line
@@ -286,7 +286,7 @@ class ChatScreen(Screen):
             # Calculating message's column position
             column_pos = (chat_x_offset + 2,
                           chat_y_offset + chat_lines_count * self.TEXTBOX_HEIGHT)
-            if (author == 'You'):
+            if (author == 'You' or author == 'AI_Solver.exe'):
                 column_pos = (chat_x_offset + user_line_offset - 2, column_pos[1])
             if (author == 'None'):
                 column_pos = (column_pos[0], column_pos[1] + self.TEXTBOX_HEIGHT)
@@ -302,7 +302,7 @@ class ChatScreen(Screen):
                 chat_lines_count += 1
 
                 line_horizontal_offset = self.base_font.size('| ')[0]
-                if(author == 'You'):
+                if(author == 'You' or author == 'AI_Solver.exe'):
                     line_horizontal_offset = user_line_offset - self.base_font.size(line + ' |')[0]
 
                 # Calculating line's position
