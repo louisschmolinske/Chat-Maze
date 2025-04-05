@@ -149,7 +149,8 @@ class MazeScreen(Screen):
                     (x - ai_render_distance < self.opponent.currentPosition[0] < x + ai_render_distance) and
                     (y - ai_render_distance < self.opponent.currentPosition[1] < y + ai_render_distance))
                 # If not, do nothing :)
-                if not (is_player_rendered or is_opponent_rendered):
+                if ((is_player_rendered and player_render_distance != 17) or
+                    is_opponent_rendered and ai_render_distance != 17):
                     continue
                 
                 # Defining cell as a pygame's rect otherwise
