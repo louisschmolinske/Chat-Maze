@@ -289,8 +289,8 @@ class Game():
         self._player_response_thread.join()
         self.__stop_ai_input_output()
 
-        self.chat_window.close()
         self.opponent_chat_queue.put({'MESSAGE': None})
+        self.chat_window.close()
 
         data_dict = {
             'PLAYER': self.player,

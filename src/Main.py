@@ -28,8 +28,7 @@ def display_chat(connection_queue : multiprocessing.Queue):
 
         data = connection_queue.get()
         if (data['MESSAGE'] == None):
-            chat_window.is_quit = True
-            continue
+            break
 
         message_text = data['MESSAGE'][0]
         author = data['MESSAGE'][1]
@@ -117,5 +116,8 @@ if __name__ == "__main__":
     game.run()
 
     game.close()
+
+    opponent_chat_process.join()
+    opponent_chat_process.close()
     maze_window_process.join()
     maze_window_process.close()
