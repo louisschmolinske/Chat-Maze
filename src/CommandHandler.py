@@ -155,7 +155,7 @@ class Command():
         display_texts_file.resolve()
         
         try:
-            with open(display_texts_file, "r") as file:
+            with open(file= display_texts_file, mode= "r", encoding= "utf-8") as file:
                 data = json.load(file)
                 
                 self.info_txt = data["info_text"]
@@ -195,7 +195,7 @@ class Command():
         # Reading the file with notes
         file_guide_texts = Path(__file__).parent / "assets" / "guide_texts.json"
         file_guide_texts.resolve()
-        with open(file_guide_texts) as json_file:
+        with open(file= file_guide_texts, encoding= "utf-8") as json_file:
             notes = json.load(json_file)
         # and adding them to the chat screen
         for key in notes.keys():
@@ -223,7 +223,7 @@ class Command():
         # Reading the file with notes' messages
         file_guide_messages = Path(__file__).parent / "assets" / "guide_messages.json"
         file_guide_messages.resolve()
-        with open(file_guide_messages) as json_file:
+        with open(file= file_guide_messages, encoding= "utf-8") as json_file:
             self._guide_messages = json.load(json_file)
 
 

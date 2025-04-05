@@ -636,7 +636,7 @@ class Game():
         time.sleep(3)
 
         # Why not (。・ω・。)
-        good_luck_message = 'Viel Spass!'
+        good_luck_message = 'Viel Spaß!'
         if (self._gameHandler._difficulty == 'HARD'):
             good_luck_message = 'Viel Erfolg.'
         if (self._gameHandler._startMazePreset == 'maze_3.3.0'):

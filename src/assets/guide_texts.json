@@ -18,7 +18,7 @@
     ],
     "MOVES": [
         [
-            "Alle Figuren bewegen sich gleich: Du sagst die Richtung und sie laufen in dieser soweit moeglich.|Aber ACHTUNG: du darfst maximal eine solche Anweisung pro Nachricht schreiben!",
+            "Alle Figuren bewegen sich gleich: Du sagst die Richtung und sie laufen in dieser soweit möglich.|Aber ACHTUNG: du darfst maximal eine solche Anweisung pro Nachricht schreiben!",
             [-1, 175],
             -1
         ]
@@ -42,14 +42,14 @@
             -1
         ],
         [
-            "Die Karte auf dem 2. Bildschirm ist recht einfach zu lesen: weisse Zellen sind Waende, die farbige ist deine Figur und die rote ist immer der Ausgang (dein Ziel).|Einige Labyrinthe sind ziemlich gross, also wundere dich nicht, falls es keine rote Zelle auf der Karte gibt. Schau in jeder Wandluecke rein, um den Ausgang zu finden :)",
+            "Die Karte auf dem 2. Bildschirm ist recht einfach zu lesen: weiße Zellen sind Wände, die farbige ist deine Figur und die rote ist immer der Ausgang (dein Ziel).|Einige Labyrinthe sind ziemlich groß, also wundere dich nicht, falls es keine rote Zelle auf der Karte gibt. Schau in jeder Wandlücke rein, um den Ausgang zu finden :)",
             [-1, 250],
             -1
         ]
     ],
     "END": [
         [
-            "Du bist nun startklar!|Fall du noch Hilfe brauchst, tippe \"/commands\", um die Liste von verwendbaren Comanden anzuschauen. Viel Spass >-0",
+            "Du bist nun startklar!|Fall du noch Hilfe brauchst, tippe \"/commands\", um die Liste von verwendbaren Comanden anzuschauen. Viel Spaß >-0",
             [-1, -1],
             -1
         ]
