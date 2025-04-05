@@ -169,7 +169,8 @@ class Game():
 
     def run(self):
         """
-        The main game loop related to the current Game instance.
+        The main game loop related to the current Game instance that processes
+        one player instance with direct input on game's chat screen.
 
         Returns:
             None : Doesn't return any value.
@@ -177,15 +178,6 @@ class Game():
         
         # Initializing the first session
         self.__choose_difficulty()
-
-        # Setting the ChatGPT client with a thread
-        # to answer to both players' inputs
-        self.__restart_chatGPT_thread()
-
-        # Setting the AI-opponent client with a thread
-        # to imitate an opponent
-        if (self.ai_opponent_enabled):
-            self.__start_ai_opponent_thread()
 
         running = not self.chat_window.is_quit
         while running:
@@ -199,28 +191,37 @@ class Game():
                 # Trying to execute it
                 if not self._commandHandler.execute(player_input):
                     # and if failed sending the message to ChatGPT
-                    self._chat_queue.put(player_input)
-            
-            # Getting opponent's input (currently from AI only)
-            opponent_input = ''
-            if (self.ai_opponent_enabled):
-                try:
-                    opponent_input = self._ai_opponent_queue.get(False)
-                except queue.Empty as e:
-                    pass
-                            
-            # last_chara_reply = self.__apply_movement()
-            
-            # if last_chara_reply != "" and self.ai_opponent_enabled:
-            #     self.chara_reply_queue.put(last_chara_reply)
-            
+                    self._player_input_queue.put(player_input)
+
+            # Processing player's ChatGPT's answer
+            if (not self._player_response_queue.empty()):
+                data = self._player_response_queue.get(False)
+
+                chatGPT_content = data.get("content")
+                role = data.get("role")
+                
+                if role != "Error":
+                    role = self.prompt[0]
+                self.chat_window.add_message(chatGPT_content, role)
+                self.chat_window.update()
+
+                mVector = data.get("mVector")
+                self.__apply_movement(self.player, mVector)
+
+                # Playing ChatGPT's message as audio, if audio is turned on
+                if (self.audio_mode):
+                    self._audio_is_ready_event.wait()
+                    self._audio_handler.play()
+                    self._audio_is_ready_event.clear()
+
             self.chat_window.update()
             running = not self.chat_window.is_quit
             
             if self._gameHandler.isGameOver:
                 self.__run_idle()
                 continue
-
+            
+            # Loading support messages during tutorial
             if (len(self.chat_window.NOTES) != 0):
                 self._gameHandler.clear_char_hint()
                 self._commandHandler.show_guide_messages(self.chat_window.NOTES[0]['ID'])
@@ -241,8 +242,9 @@ class Game():
         """
         if self._idleTimer.is_alive():
             self.__stop_idle()
+
         self._gameOver_event.set()
-        self._chatGPT_thread.join()
+        self._player_response_thread.join()
         self.chat_window.close()
 
         data_dict = {
@@ -433,6 +435,10 @@ class Game():
             None : Doesn't return any value.
         """
         self.__stop_idle()
+
+        self._gameOver_event.set()
+
+        self._player_response_thread.join()
         self._gameHandler.reset_game(self.player)
         self.__update_game_stats('CLEAR')
         
@@ -461,7 +467,7 @@ class Game():
         self.chat_window.update()
         
         self.__clear_queues()
-        self.__restart_chatGPT_thread()       
+        self.__restart_player_response_thread()
 
     
     def __choose_difficulty(self):
@@ -575,6 +581,10 @@ class Game():
         # Preparing the game
         self.__update_game_stats()
         self.prompt = self._gameHandler.prompt
+
+        # Setting the ChatGPT client with a thread
+        # to answer to both players' inputs
+        self.__restart_player_response_thread()
 
         # Clearing the chat
         self.chat_window.clear_chat()
@@ -736,8 +746,8 @@ class Game():
         -------
         None
         """
-        self._chatgpt_queue.queue.clear()
-        self._chat_queue.queue.clear()
+        self._player_response_queue.queue.clear()
+        self._player_input_queue.queue.clear()
     
     
     def __restart_player_response_thread(self):
