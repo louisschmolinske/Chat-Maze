@@ -107,6 +107,8 @@ class Game():
         
         self.chat_window = ChatScreen()
         self._audio_handler = AudioHandler()
+
+        self.startTime = -1
         
         self._gameHandler = GameHandler()
         # Setting start idle frame (maze)
@@ -164,7 +166,21 @@ class Game():
         
         self._chatGPT_thread.start()
 
-    
+
+
+    def startTimer(self):
+        self.startTime = time.perf_counter()
+        self.chat_window.setTimer(self.startTime)
+
+    def endTimer(self):
+        if self.startTime != -1:
+            self.endTime = time.perf_counter()
+            self.playTime = self.endTime - self.startTime
+            self._commandHandler.setPlayTime(self.playTime)
+        else:
+            print("timer was not started")
+
+
     def run(self):
         """
         The main game loop related to the current Game instance.
@@ -292,7 +308,9 @@ class Game():
                 
                 self._gameHandler.reset_game(player = self.player, isFinished = True)
                 self._gameOver_event.set()
+
                 # Print end message
+                self.endTimer()
                 self._commandHandler.execute("__/finish")
                 break
             
@@ -502,6 +520,9 @@ class Game():
             # Showing user's input and validating it
             self.chat_window.add_message(user_input, 'You')
             level = user_input.upper()
+
+            # Starting the Timer
+            self.startTimer()
             
             if (len(level) == 1):
                 for option in options:
@@ -637,6 +658,7 @@ class Game():
                 data["role"] = "Error"
                 self._chatgpt_queue.put(data)
                 print("API CALL ERROR")
+            
 
             
     def __run_idle(self):
