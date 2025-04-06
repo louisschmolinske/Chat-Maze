@@ -394,7 +394,11 @@ class Game():
                 print(f"[Session ended]\n" +
                       f"{player.name} successfully arrived the finish at {self.maze[2]} (~ UwU)~")
                 
-                self._gameHandler.reset_game(player= self.player, isFinished= True)
+                self._gameHandler.reset_game(player= player,
+                                             isFinished= True,
+                                             hasOpponent= self.ai_opponent_enabled)
+                self.player.set_position([-1, -1])
+                self.opponent.set_position([-1, -1])
                 self._gameOver_event.set()
 
                 self.__clear_queues()
