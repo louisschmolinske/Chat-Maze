@@ -146,15 +146,15 @@ class Command():
         self.game.chat_window.add_message(self.start_txt)
 
     def __print_end_message(self):
-
-        
-        self.game.chat_window.add_message("*********************************************")
-        self.game.chat_window.add_message("*            --Congratulations--            *")
-        self.game.chat_window.add_message("*********************************************")
-
-        self.game.chat_window.add_message(self.end_txt, "")
-        self.__info()
         self.__timer()
+
+        finish_message = "********************************************" \
+                         "*            --Congratulations--           *" \
+                         "********************************************|" + self.end_txt
+        self.game.chat_window.add_note(note_id= 0,
+                                       line= finish_message,
+                                       pos= [-1, -1],
+                                       line_len= -1)
     
     def __quack(self):
         self.game.chat_window.add_message(self.quack_txt, "System")

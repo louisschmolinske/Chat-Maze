@@ -403,27 +403,13 @@ class Game():
             None : Doesn't return any value.
         """
         while True:
-            # Showing end screen if finish arrived
+            # Showing end screen, if finish was arrived
             if self._gameHandler.check_finish(player.currentPosition):
                 print(f"[Session ended]\n" +
                       f"{player.name} successfully arrived the finish at {self.maze[2]} (~ UwU)~")
                 
-                self._gameHandler.reset_game(player= player,
-                                             isFinished= True,
-                                             hasOpponent= self.ai_opponent_enabled)
-                self.player.set_position([-1, -1])
-                self.opponent.set_position([-1, -1])
-                self._gameOver_event.set()
-
-                self.__clear_queues()
-                self._player_response_thread.join()
-                self.__stop_ai_input_output()
-
-                # Print end message
                 self.endTimer()
-                self.__update_game_stats('CLEAR')
-                self._commandHandler.execute("__/finish")
-
+                self._finish(winner= player)
                 break
             
             nextStep = [player.currentPosition[0] + mVector[0],
@@ -566,7 +552,40 @@ class Game():
                              'Starte eine neue mit \"/newgame\", um dies zu ändern :)'
             self.opponent_chat_queue.put({'MESSAGE': [system_message, 'System']})
 
-    
+    def _finish(self, winner : Player):
+        """
+        Stops current session, clears all queues and
+        stops all ChatGPT threads including ones of AI-opponent.
+
+        Args:
+            winner (Player): The instance of a player that should be
+                considered as the winner of this session.
+        """
+
+        # Resetting the game
+        self._gameHandler.reset_game(player= winner,
+                                        isFinished= True,
+                                        hasOpponent= self.ai_opponent_enabled)
+        self.player.set_position([-1, -1])
+        self.opponent.set_position([-1, -1])
+        self._gameOver_event.set()
+
+        # Clearing queues and stopping all ChatGPT threads
+        self.__clear_queues()
+        self._player_response_thread.join()
+        self.__stop_ai_input_output()
+
+        # Removing all info boxes from MazeScreen
+        self.__update_game_stats('CLEAR')
+        
+        # Showing ending messages
+        self._commandHandler.execute("__/finish")
+
+        winner_name = 'Maschine' if winner.name == 'AI_Solver.exe' else 'Menschheit'
+        finish_message = f'Das Spiel ist zu Ende. In dieser Runde hat die {winner_name} gewonnen.'
+        self.chat_window.add_message(finish_message, 'System')
+        self.opponent_chat_queue.put({'MESSAGE': [finish_message, 'System']})
+
     def __choose_difficulty(self):
         """
         Lets the user choose the next difficulty and start a new game
