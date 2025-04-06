@@ -468,8 +468,8 @@ class GameHandler():
         
     def restart_game(self, player: Player):
         """
-        Restarts current session without changing difficulty, maze\n
-        or ChatGPT prompt. Removes all debuffs including maze rotations\n
+        Restarts current session without changing difficulty, maze
+        or ChatGPT prompt. Removes all debuffs including maze rotations
         and returns the player to the beginning of the maze.
         
         Parameters
@@ -501,11 +501,11 @@ class GameHandler():
         
         self.isGameOver = False
     
-    def reset_game(self, player: Player, isFinished: bool = False):
+    def reset_game(self, player: Player, isFinished: bool = False, hasOpponent : bool = False):
         """
-        Restarts the game an sets the current maze to an idle frame.\n
-        Removes all debuffs including maze rotations.\n
-        Doesn't clear chosen difficulty or ChatGPT prompt.\n
+        Restarts the game an sets the current maze to an idle frame.
+        Removes all debuffs including maze rotations.
+        Doesn't clear chosen difficulty or ChatGPT prompt.
         
         Parameters
         ----------
@@ -514,6 +514,8 @@ class GameHandler():
             isFinished : bool = False
                 An end game flag. If set True, the game will be considered
                 as finished.
+            hasOpponent : bool = False
+                A flag to indicate whether there's an AI-opponent or not.
         
         Returns:
             None : Doesn't return any value.
@@ -522,7 +524,11 @@ class GameHandler():
         self.restart_game(player)
         
         # Choosing a start(end)screen
-        presetList = [0, 1, 2] if isFinished else [1, 2]
+        presetList = [1, 2]
+        if (isFinished):
+            presetList = [3] if player.name != 'AI_Solver.exe' else [4]
+            if (not hasOpponent):
+                presetList[0] = 0
         self._activeMazePreset = f"FINISH_{random.choice(presetList)}.0"
                 
         self.maze = self._mazeGenerator.get_preset(self._activeMazePreset)
