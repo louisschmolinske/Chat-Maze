@@ -545,6 +545,8 @@ class GameHandler():
             None : Doesn't return any value.
         """
         preset = self._activeMazePreset[-3]
+        if (preset == '.'):
+            preset = self._activeMazePreset[-4]
         nextFrame = self.maze[4]
         
         self._activeMazePreset = f"IDLE_{preset}.{nextFrame}"
