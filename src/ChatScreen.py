@@ -356,7 +356,7 @@ class ChatScreen(Screen):
         """
 
         # Preparing pygame stuff
-        if line[:1] == "[":
+        if line[:1] == "[" and line[3] == ":":
             text = self.base_font.render(line, True, self.TIMER_TEXT_COLOR)
         else:
             text = self.base_font.render(line, True, color)
