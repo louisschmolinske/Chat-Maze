@@ -183,7 +183,9 @@ class Game():
         """
         
         # Initializing the first session
-        self.__choose_difficulty()
+        if(self.__choose_difficulty()):
+            self.__update_game_stats()
+            return
 
         running = not self.chat_window.is_quit
         while running:
