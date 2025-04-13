@@ -176,14 +176,14 @@ class Game():
         running = not self.chat_window.is_quit
         while running:
             # Getting user's input
-            player_input = self._get_user_input()
+            player_input, is_command = self.__get_user_input()
             if (player_input != ""):
                 # Displaying it
                 print(f"[Interaction]\nPayer: {player_input}")
                 self.chat_window.add_message(player_input, 'You')
                 
                 # Trying to execute it
-                if not self._commandHandler.execute(player_input):
+                if not is_command:
                     # and if failed sending the message to ChatGPT
                     self._player_input_queue.put(player_input)
 
