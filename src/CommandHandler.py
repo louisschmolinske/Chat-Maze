@@ -53,8 +53,12 @@ class Command():
 
         if command == None:
             return False
-        
-        command()
+        try:
+            command()
+        except Exception as e:
+            print(f"Exception in Command: {user_input.upper().strip()}")
+            print(e)
+            pass
         
         return True
     
