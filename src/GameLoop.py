@@ -609,9 +609,11 @@ class Game():
         self.chat_window.add_message('Wähle dein Schwierigkeitsgrad aus:|[E]ASY / [N]ORMAL / [H]ARD',
                                      'System')
         level = ""
-        while level == "":
+        while level == "" and self.chat_window.is_quit == False:
             self.chat_window.update()
-            user_input = self.chat_window.get_user_input()
+            
+            #user_input = self.chat_window.get_user_input()
+            user_input, is_commmand = self.__get_user_input()
             
             # Drawing idle frame (maze)
             self.__run_idle()
@@ -619,8 +621,15 @@ class Game():
             if (user_input == ""):
                 continue
             
+            if(self.chat_window.is_quit):
+                return self.chat_window.is_quit
+            
             # Showing user's input and validating it
             self.chat_window.add_message(user_input, 'You')
+            
+            if(is_commmand):
+                continue
+            
             level = user_input.upper()
 
             # Starting the Timer
@@ -644,9 +653,15 @@ class Game():
         self.chat_window.add_message('Willst du eine kurze Anleitung anschauen?|[J]a / [N]ein',
                                      'System')
         guide = ''
-        while guide == '':
+        while guide == '' :
             self.chat_window.update()
-            guide = self.chat_window.get_user_input()
+            guide, is_commmand = self.__get_user_input()
+            
+            if(is_commmand):
+                guide = ''
+                
+            if(self.chat_window.is_quit):
+                return self.chat_window.is_quit
             
             # Drawing idle frame (maze)
             self.__run_idle()
@@ -663,9 +678,15 @@ class Game():
             self.chat_window.add_message('Willst du gegen einen KI spielen?|[J]a / [N]ein',
                                         'System')
             ai_opponent = ''
-            while ai_opponent == '':
+            while ai_opponent == '' :
                 self.chat_window.update()
-                ai_opponent = self.chat_window.get_user_input()
+                ai_opponent, is_commmand = self.__get_user_input()
+                
+                if(is_commmand):
+                    ai_opponent = ''
+                    
+                if(self.chat_window.is_quit):
+                    return self.chat_window.is_quit
                 
                 # Drawing idle frame (maze)
                 self.__run_idle()
