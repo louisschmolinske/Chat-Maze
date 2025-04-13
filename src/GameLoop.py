@@ -274,7 +274,8 @@ class Game():
             self.__stop_idle()
 
         self._gameOver_event.set()
-        self._player_response_thread.join()
+        if(self._player_response_thread != None):
+            self._player_response_thread.join()
         self.__stop_ai_input_output()
 
         self.opponent_chat_queue.put({'MESSAGE': None})
