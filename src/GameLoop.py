@@ -288,20 +288,27 @@ class Game():
         self._maze_window_queue.put(data_dict)
 
 
-    def _get_user_input(self):
+    def __get_user_input(self):
         """
         Provides last user's input as text. The source is defined by
         self.audio_mode flag and is either the audio file or a line received
         from internal chat window.
 
         Returns:
-            str: The user's input.
+            tupel: First Value is the user's input, second value is a bool for if the input is a command.
         """
-
-        if (self.audio_mode):
-            return self.__get_audio_user_input().strip()
-        else:
-            return self.chat_window.get_user_input()
+        
+        user_input = self.chat_window.get_user_input()
+        is_command = self._commandHandler.execute(user_input)
+        
+        if(self.audio_mode):
+            user_input = self.__get_audio_user_input()
+            
+        return user_input, is_command
+        
+        
+        
+        
     def __get_audio_user_input(self):
         """
         Retrieves the user's audio input as text.
