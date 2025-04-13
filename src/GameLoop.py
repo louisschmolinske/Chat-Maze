@@ -241,6 +241,7 @@ class Game():
         # Final update to close maze window
         self.__update_game_stats()
 
+
     def _run_ai(self):
         """
         Processes AI-opponent's ChatGPT client's answers according to game rules
@@ -322,9 +323,7 @@ class Game():
             user_input = self.__get_audio_user_input()
             
         return user_input, is_command
-        
-        
-        
+               
         
     def __get_audio_user_input(self):
         """
@@ -362,6 +361,7 @@ class Game():
             self._audio_handler.is_audio_ready = False
         
         return audio_input_as_text
+
 
     def __get_ai_input(self, sys_prompt_solve_maze, sys_prompt_answer):
         """
@@ -528,6 +528,8 @@ class Game():
         # gameStats will be additionally updated here
         self._gameOver_event.clear()
         self.__choose_difficulty()
+        
+        
     def restart(self):
         """
         Lets the user retry the current maze with the current prompt.
@@ -562,6 +564,7 @@ class Game():
                              'Starte eine neue mit \"/newgame\", um dies zu ändern :)'
             self.opponent_chat_queue.put({'MESSAGE': [system_message, 'System']})
 
+
     def _finish(self, winner : Player):
         """
         Stops current session, clears all queues and
@@ -595,6 +598,7 @@ class Game():
         finish_message = f'Das Spiel ist zu Ende. In dieser Runde hat die {winner_name} gewonnen.'
         self.chat_window.add_message(finish_message, 'System')
         self.opponent_chat_queue.put({'MESSAGE': [finish_message, 'System']})
+
 
     def __choose_difficulty(self):
         """
@@ -841,6 +845,8 @@ class Game():
         
         self._idleTimer = threading.Timer(runTime, self.__switch_idle_frame)
         self._idleTimer.start()        
+    
+    
     def __stop_idle(self):
         """
         Stops idle animations by cancelling and finishing active idleTimers.
@@ -850,6 +856,8 @@ class Game():
         """
         self._idleTimer.cancel()
         self._idleTimer.join()
+    
+    
     def __switch_idle_frame(self):
         """
         Switches active maze (idle frame) to the next one.\n
@@ -945,6 +953,7 @@ class Game():
                                                             "output_queue": self._player_response_queue
                                                             })
         self._player_response_thread.start()
+ 
     
     def __start_ai_opponent(self):
         """
@@ -971,6 +980,8 @@ class Game():
         self._ai_opponent_thread = threading.Thread(target= self._run_ai,
                                                     kwargs= {})
         self._ai_opponent_thread.start()
+    
+    
     def __stop_ai_input_output(self):
         """
         Stops all AI-opponent input/output threads.
