@@ -13,11 +13,13 @@ class Command():
         self.guide_txt = "Text to show, if user requested a guide w/o selecting an option at the beginning xd"
         self.welcome_txt = "Text to show at the start"
         self.start_txt = "Text to show after a game has started"
-        self.end_txt = "Text to show after a game is finished"
+        self.end_txt_win = "Text to show after a game is finished"
+        self.end_txt_lost = "Text to show after a game is finished"
         self.help_prompt = "Du bekommst einen Text übergeben. Bitte fass ihn in drei Sätzen zusammen."        
         self.quack_txt = "quack"
 
         self.playTime = -1
+        self.winner = ""
         
         self.__get_command_txt_from_json()
         
@@ -151,10 +153,14 @@ class Command():
 
     def __print_end_message(self):
         self.__timer()
-
-        finish_message = "********************************************" \
-                         "*            --Congratulations--           *" \
-                         "********************************************|" + self.end_txt
+        if self.winner != "AI_Solver.exe":
+            finish_message = "********************************************" \
+                            "*            --Congratulations--           *" \
+                            "********************************************|" + self.end_txt_win
+        else:
+            finish_message = "********************************************" \
+                            "*               --Game Over--              *" \
+                            "********************************************|" + self.end_txt_lost
         self.game.chat_window.add_note(note_id= 0,
                                        line= finish_message,
                                        pos= [-1, -1],
@@ -181,7 +187,8 @@ class Command():
                 self.guide_txt = data["guide_text"]
                 self.welcome_txt = data["welcome_text"]
                 self.start_txt = data["start_text"]
-                self.end_txt = data["end_text"]
+                self.end_txt_win = data["end_text_win"]
+                self.end_txt_lost = data["end_text_lost"]
                 self.help_prompt = data["help_prompt"]
                 self.quack_txt = data["quack_text"]
         except FileNotFoundError as e: 

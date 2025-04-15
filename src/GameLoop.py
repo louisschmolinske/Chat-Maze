@@ -615,6 +615,7 @@ class Game():
         self.__update_game_stats('CLEAR')
         
         # Showing ending messages
+        self._commandHandler.winner = winner.name
         self._commandHandler.execute("__/finish")
 
         winner_name = 'Maschine' if winner.name == 'AI_Solver.exe' else 'Menschheit'
