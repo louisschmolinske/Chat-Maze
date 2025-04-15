@@ -19,7 +19,7 @@ class ChatGPT_Opponent():
     
     
     def get_movement_message(self, maze, move, current_pos, end_pos, chara_response):
-        #move = self.__solve_maze__(maze, current_pos, end_pos)
+        #move = self.__solve_maze__(maze, current_pos, end_pos
         instruction = chara_response[0] + " " + move
  
         

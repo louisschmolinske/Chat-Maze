@@ -162,10 +162,13 @@ class GameHandler():
         keyList = list(self._PROMPT_LIBRARY[level].keys())
         key = random.choice(keyList)
         
-        promptLine = self._PROMPT_LIBRARY[level][key][0]
+        # promptLine = self._PROMPT_LIBRARY[level][key][0]
+        promptLine = self._PROMPT_LIBRARY["EASY"]["Prinz Reginald"][0]
+
         promptHints = self._PROMPT_LIBRARY[level][key][1].copy()
 
         self.prompt = [key, promptLine, promptHints]
+
         
         self.ai_opponent_prompt = self._PROMPT_LIBRARY["AI_PROMPTS"]["KI-Gegner-Einzeln"]
         
@@ -204,6 +207,7 @@ class GameHandler():
         ----------
             bool : True if the given position is the finish, False otherwise.
         """
+        print("in check finish")
         return self.maze[2] == position
     
     def check_border(self, position: list[int]) -> bool:

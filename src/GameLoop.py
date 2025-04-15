@@ -181,9 +181,9 @@ class Game():
         Returns:
             None : Doesn't return any value.
         """
-        # content, if last move was successful
-        last_chara_reply = ["", False]
-        self._ai_context_queue.put(last_chara_reply)
+        # # content, if last move was successful
+        # last_chara_reply = ["", False]
+        # self._ai_context_queue.put(last_chara_reply)
         
         # Initializing the first session
         if(self.__choose_difficulty()):
@@ -232,6 +232,7 @@ class Game():
             running = not self.chat_window.is_quit
             
             if self._gameHandler.isGameOver:
+                self.__update_game_stats()
                 self.__run_idle()
                 continue
             
@@ -290,6 +291,7 @@ class Game():
             if (chatGPT_content != ""):
                 resp = [chatGPT_content,check_bool]
                 self._ai_context_queue.put(resp)
+
         
         # Moving (hiding) the player out of the maze at the end
         self.opponent.set_position([-1, -1])
@@ -397,6 +399,7 @@ class Game():
             try:
                 # Getting the last ChatGPT's answer
                 chara_reply = self._ai_context_queue.get(False)
+
                 # Generating an input, passing it to ChatGPT's thread
                 # (onto __get_chatgpt_response() running on _ai_response_thread)
                 ai_input_message = chatGPT_opponent.get_movement_message(maze= self.maze,
@@ -465,6 +468,10 @@ class Game():
         position = player.get_rotated_position(4 - self._gameStats['DEBUFFS']['ROTATION'])
         # Console output of player position for debugging
         print(f"[Movement stopped]\n{player.name}'s position: {position}")
+        for thread in threading.enumerate(): 
+            print(thread.name)
+
+
 
 
     def __rough_request_debuff(self, player : Player, get_hint : bool = False):
@@ -591,7 +598,6 @@ class Game():
             winner (Player): The instance of a player that should be
                 considered as the winner of this session.
         """
-
         # Resetting the game
         self._gameHandler.reset_game(player= winner,
                                         isFinished= True,
@@ -615,6 +621,7 @@ class Game():
         finish_message = f'Das Spiel ist zu Ende. In dieser Runde hat die {winner_name} gewonnen.'
         self.chat_window.add_message(finish_message, 'System')
         self.opponent_chat_queue.put({'MESSAGE': [finish_message, 'System']})
+
 
 
     def __choose_difficulty(self):
@@ -820,7 +827,7 @@ class Game():
         movmentChatGPT = chatgpt_movment(chatgpt=chatgpt, model=GPT_MODEL)
 
         while not self._gameOver_event.is_set():
-            try:        
+            try:      
                 msg = input_queue.get(False)
                 #chatGPT call
                 data["mVector"], data["content"] = movmentChatGPT.get_vector(msg, temperatur, prompt)
@@ -995,10 +1002,16 @@ class Game():
                                                      })
         self._ai_input_thread.start()
         #self._ai_context_queue.put('')
+     
+        last_chara_reply = ["", False]
+        self._ai_context_queue.put(last_chara_reply)
+
 
         self._ai_opponent_thread = threading.Thread(target= self._run_ai,
                                                     kwargs= {})
         self._ai_opponent_thread.start()
+
+
     
     
     def __stop_ai_input_output(self):
