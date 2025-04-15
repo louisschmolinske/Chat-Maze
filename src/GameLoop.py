@@ -468,8 +468,7 @@ class Game():
         position = player.get_rotated_position(4 - self._gameStats['DEBUFFS']['ROTATION'])
         # Console output of player position for debugging
         print(f"[Movement stopped]\n{player.name}'s position: {position}")
-        for thread in threading.enumerate(): 
-            print(thread.name)
+
 
 
 
