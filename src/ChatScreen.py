@@ -7,7 +7,7 @@ import time
 class ChatScreen(Screen):
 
     INPUT_CURSOR = '_'
-    BACKSPACE_CURSOR = '< Weg damit!'
+    BACKSPACE_CURSOR = ' '
 
     # Re-referencing default color to freely access it
     # as methods' default parameter ¯\_(ツ)_/¯

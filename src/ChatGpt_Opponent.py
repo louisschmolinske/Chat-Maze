@@ -20,8 +20,8 @@ class ChatGPT_Opponent():
     
     def get_movement_message(self, maze, move, current_pos, end_pos, chara_response):
         #move = self.__solve_maze__(maze, current_pos, end_pos)
-        
         instruction = chara_response[0] + " " + move
+ 
         
         try:
             response = self.chatgpt_maze_solver.text_to_text(text=instruction, sys_prompt=self.sys_prompt_character_engagement, model=self.model)

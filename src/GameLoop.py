@@ -100,7 +100,7 @@ class Game():
 
     def __init__(self, maze_data_queue : queue,
                  opponent_chat_queue : queue):
-        self.chat_window = ChatScreen()
+        self.chat_window = ChatScreen(1)
 
         self.startTime = -1
         
@@ -183,7 +183,7 @@ class Game():
         """
         # content, if last move was successful
         last_chara_reply = ["", False]
-        
+        self._ai_context_queue.put(last_chara_reply)
         
         # Initializing the first session
         if(self.__choose_difficulty()):
@@ -255,12 +255,22 @@ class Game():
             # Idling, if there's no response from ChatGPT
             if (self._ai_response_queue.empty()):
                 continue
-            
+
+            check_bool = False
+
             # Getting ChatGPT's response
             data = self._ai_response_queue.get(False)
 
             # Processing it's movement vector
             mVector = data.get("mVector")
+                        
+            move_options = {"[0, -1]": "up", "[0, 1]": "down", "[-1, 0]": "left", "[1, 0]": "right", "[0, 0]": "weird", "[-1, -1]": "deny"}
+            move = move_options[str(mVector)]
+        
+            if(self.maze[3][0] == move):
+                check_bool = True
+                self.maze[3].pop(0)
+
             self.__apply_movement(self.opponent, mVector)
 
             # and showing it's content on the second chat screen
@@ -275,7 +285,8 @@ class Game():
             # Passing the answer's text as context for further AI-inputs
             # (onto __get_ai_input() running on _ai_input_thread)
             if (chatGPT_content != ""):
-                self._ai_context_queue.put(chatGPT_content)
+                resp = [chatGPT_content,check_bool]
+                self._ai_context_queue.put(resp)
         
         # Moving (hiding) the player out of the maze at the end
         self.opponent.set_position([-1, -1])
@@ -387,6 +398,7 @@ class Game():
                 # Generating an input, passing it to ChatGPT's thread
                 # (onto __get_chatgpt_response() running on _ai_response_thread)
                 ai_input_message = chatGPT_opponent.get_movement_message(maze= self.maze,
+                                                                         move= self.maze[3][0],
                                                                          current_pos= self.opponent.currentPosition,
                                                                          end_pos= self.maze[2],
                                                                          chara_response= chara_reply)
@@ -975,10 +987,10 @@ class Game():
         self._ai_input_thread = threading.Thread(target= self.__get_ai_input,
                                                  kwargs= {
                                                      "sys_prompt_solve_maze": "",
-                                                     "sys_prompt_answer": ""
+                                                     "sys_prompt_answer": self._gameHandler.ai_opponent_prompt,
                                                      })
         self._ai_input_thread.start()
-        self._ai_context_queue.put('')
+        #self._ai_context_queue.put('')
 
         self._ai_opponent_thread = threading.Thread(target= self._run_ai,
                                                     kwargs= {})

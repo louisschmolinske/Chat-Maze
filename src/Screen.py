@@ -44,7 +44,7 @@ class Screen():
 
         # Adapting UI parameters to selected main screen's resolution
         # * Note: -1 is reserved for test-resolution
-        self._resize_ui(-1)
+        self._resize_ui(monitor_number)
 
         self._res_x = self._window.get_width()
         self._res_y = self._window.get_height()
@@ -89,7 +89,7 @@ class Screen():
         # * Pass pygame.NOFRAME for flags to hide window's closing x
         self._window = pygame.display.set_mode(
             size= [res_x, res_y],
-            flags= 0,
+            flags= pygame.NOFRAME,
             display= monitor_number)
         
     def add_note(self, note_id : str,
