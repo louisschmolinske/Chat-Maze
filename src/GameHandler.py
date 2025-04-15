@@ -167,7 +167,7 @@ class GameHandler():
 
         self.prompt = [key, promptLine, promptHints]
         
-        self.ai_opponent_prompt = self._PROMPT_LIBRARY["AI_PROMPTS"]["chra_response_propt"]
+        self.ai_opponent_prompt = self._PROMPT_LIBRARY["KI-Bot Prompts"]["KI-Gegner-Einzeln"]
         
         print(f"In this round ChatGPT is {key}")
     
