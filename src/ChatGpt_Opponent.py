@@ -12,8 +12,8 @@ class ChatGPT_Opponent():
         self.sys_prompt_maze_solver = sys_prompt_maze_solver
         self.sys_prompt_character_engagement = sys_prompt_character_engagement
         
-        self.sys_prompt_maze_solver = "Gib eine zufälliege Richtung an. Valide Richtungen sind: right left, up, down. Gib nur die Richtungen nichts weiter und verwende genau die Schreibweise: right left, up, down"
-        self.sys_prompt_character_engagement = "Du musst einen Character in einem Spiel steueren. Du bekommst die Richtung übergeben in die der Charakter als nächstes laufen soll. Schreibe einen Satz in dem du dem Charakter sagst, dass er oder sie in diese Richtung laufen soll. Wenn der Charakter mit deiner Anweisung nicht zufrieden ist wird er es dir sagen udn du musset es nochmal versuchen."
+        self.sys_prompt_maze_solver = "Gib eine zufällige Richtung an. Valide Richtungen sind: right, left, up, down. Gib nur die Richtungen, nichts weiter, und verwende genau die Schreibweise: right, left, up, down"
+        self.sys_prompt_character_engagement = "Du musst einen Character in einem Spiel steuern. Du bekommst die Richtung übergeben, in die der Charakter als nächstes laufen soll. Schreibe einen Satz, in dem du dem Charakter sagst, dass er oder sie in diese Richtung laufen soll. Wenn der Charakter mit deiner Anweisung nicht zufrieden ist, wird er es dir sagen und du musst es nochmal versuchen."
         
         self.model = chatgpt_model
     
@@ -30,7 +30,7 @@ class ChatGPT_Opponent():
         
         movement_message = response.choices[0].message.content
         
-        print(f"[Debug-AI-Opponent]\n Movement Message for {move}: {movement_message}")
+        print(f"[Debug-AI-Opponent]\nMovement Message for {move}: {movement_message}")
         
         return movement_message
     
@@ -52,6 +52,6 @@ class ChatGPT_Opponent():
         
         next_move = oponent_response.choices[0].message.content
         
-        print(f"[Debug-AI-Opponent]\n Next Move from{str(current_pos)} to {str(end_pos)}: {next_move}")
+        print(f"[Debug-AI-Opponent]\nNext Move from {str(current_pos)} to {str(end_pos)}: {next_move}")
         
         return next_move

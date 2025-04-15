@@ -1,12 +1,51 @@
 from GameLoop import Game
 import multiprocessing
 
-def display_maze(game_data_queue : multiprocessing.Queue):
+def display_chat(connection_queue : multiprocessing.Queue):
+    """
+    Creates and shows a pygame chat window.
+    * Note: This method must to be started on a separate process
+    * in order to display the window correctly.
+
+    Args:
+        connection_queue (multiprocessing.Queue):
+            A queue to retrieve data from other processes.
+    """
+
+    from ChatScreen import ChatScreen
+
+    chat_window = ChatScreen()
+
+    running = True
+    while (running):
+        chat_window.update()
+
+        running = not chat_window.is_quit
+        
+        # Processing incoming data
+        if (connection_queue.empty()):
+            continue
+
+        data = connection_queue.get()
+        if (data['MESSAGE'] == None):
+            break
+
+        message_text = data['MESSAGE'][0]
+        author = data['MESSAGE'][1]
+        if (message_text == 'CLEAR'):
+            chat_window.clear_chat()
+            continue
+
+        chat_window.add_message(message_text, author)
+
+    chat_window.close()
+
+def display_maze(maze_data_queue : multiprocessing.Queue):
     """
     A method for showing additional pygame window.
 
     Args:
-        game_data_queue (multiprocessing.Queue):
+        maze_data_queue (multiprocessing.Queue):
             The queue to get data to display from.
     """
 
@@ -20,14 +59,15 @@ def display_maze(game_data_queue : multiprocessing.Queue):
 
         running = not maze_window.is_quit
 
-        if (game_data_queue.empty()):
+        if (maze_data_queue.empty()):
             continue
 
         # Processing queue's data
-        data = game_data_queue.get()
+        data = maze_data_queue.get()
 
         # Updating player's instance shared by GameLoop
         maze_window.player = data['PLAYER']
+        maze_window.opponent = data['OPPONENT']
 
         # same with it's _gameStats
         maze_window.maze = data['STATS']['MAZE']
@@ -55,18 +95,29 @@ def display_maze(game_data_queue : multiprocessing.Queue):
     maze_window.close()
 
 if __name__ == "__main__":
-    game_data_queue = multiprocessing.Queue()
-
-    game = Game(game_data_queue)
+    maze_data_queue = multiprocessing.Queue()
     maze_window_process = multiprocessing.Process(
                             target= display_maze,
                             kwargs= {
-                                "game_data_queue": game_data_queue
+                                "maze_data_queue": maze_data_queue
                             })
-    
     maze_window_process.start()
+
+    opponent_chat_queue = multiprocessing.Queue()
+    opponent_chat_process = multiprocessing.Process(
+        target= display_chat,
+        kwargs= {
+            "connection_queue": opponent_chat_queue
+        }
+    )
+    opponent_chat_process.start()
+
+    game = Game(maze_data_queue, opponent_chat_queue)
     game.run()
 
     game.close()
+
+    opponent_chat_process.join()
+    opponent_chat_process.close()
     maze_window_process.join()
     maze_window_process.close()

@@ -16,6 +16,8 @@ class Command():
         self.end_txt = "Text to show after a game is finished"
         self.help_prompt = "Du bekommst einen Text übergeben. Bitte fass ihn in drei Sätzen zusammen."        
         self.quack_txt = "quack"
+
+        self.playTime = -1
         
         self.__get_command_txt_from_json()
         
@@ -46,17 +48,23 @@ class Command():
 
         self.__print_welcome_message()
         
-    def execute(self, input):
-        command = self.commands.get(input.lower().strip(), None)
+    def execute(self, user_input):
+        command = self.commands.get(user_input.lower().strip(), None)
 
         if command == None:
             return False
-        
-        command()
+        try:
+            command()
+        except Exception as e:
+            print(f"Exception in Command: {user_input.upper().strip()}")
+            print(e)
+            pass
         
         return True
     
-    
+    def setPlayTime(self, time):
+        self.playTime = time
+
     def __help(self):
         promptKey = self.game.prompt[0]
         self.game.chat_window.add_message(self.help_txt.get(promptKey), promptKey)
@@ -120,6 +128,12 @@ class Command():
     def __audio_off(self):
         self.game.audio_mode = False
         self.game.chat_window.add_message("Die Spracheingabe ist nun deaktiviert", "System")
+
+    def __timer(self):
+        if self.playTime == -1:
+            self.game.chat_window.add_message("Kein Timer - Runde vorzeitig beendet.", "System")
+        else:
+            self.game.chat_window.add_message("Du hast " + str(round(self.playTime)) + "s gebraucht für dieses Maze.", "System")
         
 
     def __print_welcome_message(self):
@@ -136,12 +150,15 @@ class Command():
         self.game.chat_window.add_message(self.start_txt)
 
     def __print_end_message(self):
-        self.game.chat_window.add_message("*********************************************")
-        self.game.chat_window.add_message("*            --Congratulations--            *")
-        self.game.chat_window.add_message("*********************************************")
+        self.__timer()
 
-        self.game.chat_window.add_message(self.end_txt, "")
-        self.__info()
+        finish_message = "********************************************" \
+                         "*            --Congratulations--           *" \
+                         "********************************************|" + self.end_txt
+        self.game.chat_window.add_note(note_id= 0,
+                                       line= finish_message,
+                                       pos= [-1, -1],
+                                       line_len= -1)
     
     def __quack(self):
         self.game.chat_window.add_message(self.quack_txt, "System")
@@ -155,7 +172,7 @@ class Command():
         display_texts_file.resolve()
         
         try:
-            with open(display_texts_file, "r") as file:
+            with open(file= display_texts_file, mode= "r", encoding= "utf-8") as file:
                 data = json.load(file)
                 
                 self.info_txt = data["info_text"]
@@ -195,7 +212,7 @@ class Command():
         # Reading the file with notes
         file_guide_texts = Path(__file__).parent / "assets" / "guide_texts.json"
         file_guide_texts.resolve()
-        with open(file_guide_texts) as json_file:
+        with open(file= file_guide_texts, encoding= "utf-8") as json_file:
             notes = json.load(json_file)
         # and adding them to the chat screen
         for key in notes.keys():
@@ -223,7 +240,7 @@ class Command():
         # Reading the file with notes' messages
         file_guide_messages = Path(__file__).parent / "assets" / "guide_messages.json"
         file_guide_messages.resolve()
-        with open(file_guide_messages) as json_file:
+        with open(file= file_guide_messages, encoding= "utf-8") as json_file:
             self._guide_messages = json.load(json_file)
 
 

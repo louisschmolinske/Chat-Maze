@@ -1,7 +1,6 @@
 from AudioHandler import AudioHandler
 from ChatGPT_Client import ApiClientCreator
 from ChatGPT_Controller import ChatGPT
-from ChatGpt_Opponent import ChatGPT_Opponent
 from ChatScreen import ChatScreen
 from CommandHandler import Command
 from GameHandler import GameHandler
@@ -10,7 +9,10 @@ import openai
 import queue, threading
 import time
 
-
+###################################################################################################
+#The ChatGPT_Controller expects the json file to be in the same directory as ChatGPT_Controller.py
+#and it musst contain a key-value-pair where the key is called: "api_key"
+###################################################################################################
 CONFIG_FILE_NAME = "config.json"
 GPT_MODEL = "gpt-4o"
 
@@ -95,79 +97,86 @@ class Game():
         Restarts the ChatGPT response handling thread.
     """
     
-    
-    def __init__(self, game_data_queue : queue, enable_ai_opponent = False):
-        ###################################################################################################
-        #The ChatGPT_Controller expects the json file to be in the same directory as ChatGPT_Controller.py
-        #and it musst contain a key-value-pair where the key is called: "api_key"
-        ###################################################################################################
-        print(f"[Debug]\n AI Opponent: {enable_ai_opponent}")
-        
-        self.ai_opponent_enabled = enable_ai_opponent
-        
+
+    def __init__(self, maze_data_queue : queue,
+                 opponent_chat_queue : queue):
         self.chat_window = ChatScreen()
-        self._audio_handler = AudioHandler()
+
+        self.startTime = -1
         
         self._gameHandler = GameHandler()
+        
+        # [name, promptLine, [promptHints]]
+        self.prompt = []
+        self.player = Player(startPosition= [-1, -1])
+        self.opponent = Player(startPosition= [-1, -1], name= 'AI_Solver.exe')
+
+        self.opponent_chat_queue = opponent_chat_queue
+
         # Setting start idle frame (maze)
         self._gameStats = self._gameHandler.get_game_stats()
         self.maze = self._gameStats['MAZE']
         # and a timer for switching idle frames
         self._idleTimer = threading.Timer(self.maze[3], self.__switch_idle_frame)
         
-        self._apiClient = ApiClientCreator.get_client(file_name=CONFIG_FILE_NAME)
+        # Preparing ChatGPT clients to interact with
+        self._apiClient = ApiClientCreator.get_client(file_name= CONFIG_FILE_NAME)
         self.chatgpt = ChatGPT(self._apiClient)
+        self._ai_apiClient = ApiClientCreator.get_client(file_name= CONFIG_FILE_NAME)
+        self._ai_chatgpt = ChatGPT(self._ai_apiClient)
+        # and stuff for it's own thread
+        self._gameOver_event = threading.Event()
         
+        # The thread with a queue to retrieve ChatGPT's answers
+        self._player_response_thread = None
+        self._player_response_queue = queue.Queue()
+        # The queue to pass user's inputs to the ChatGPT's thread
+        self._player_input_queue = queue.Queue()
         
-        
-        
-        # Print welcome message by initializing CommandHandler
-        self._commandHandler = Command(self)
-        
-        self.player = Player(self.maze[1])
+        # Preparing AI-opponent threads and queues
+        self.ai_opponent_enabled = False
 
-        self._maze_window_queue = game_data_queue
-        data_dict = {
-            'PLAYER': self.player,
-            'STATS': self._gameStats,
-            'RUN': self.chat_window.is_quit,
-            'NOTE': None
-        }
-        self._maze_window_queue.put(data_dict)
+        # The thread to execute AI-opponent's logic
+        self._ai_opponent_thread = None
+        # The thread with a queue to retrieve AI-inputs
+        self._ai_input_thread = None
+        self._ai_input_queue = queue.Queue()
+        # The queue to pass ChatGPT's answers to the AI-opponent
+        # to generate an input
+        self._ai_context_queue = queue.Queue()
+        # The second ChatGPT's thread with a queue to pass AI-inputs
+        self._ai_response_thread = None
+        self._ai_response_queue = queue.Queue()
 
-        self.__choose_difficulty()
-        
-        # [name, promptLine, [promptHints]]
-        self.prompt = self._gameHandler.prompt
-        # [[(active)maze], debuffs[str : int[]/int/str]] (see the method's body)
-        self._gameStats = self._gameHandler.get_game_stats()
-        self.maze = self._gameStats['MAZE']
-        
+        # Preparing audio stuff
+        self._audio_handler = AudioHandler()
         self.audio_mode = False
         self._audio_is_ready_event = threading.Event()
-        self._gameOver_event = threading.Event()
-        self._chat_queue = queue.Queue()
-        self._chatgpt_queue = queue.Queue()
-        self._chatGPT_thread = threading.Thread(target=self.__get_chatgpt_response, kwargs={
-            "chatgpt"   : self.chatgpt,
-            "prompt"    : self.prompt[1]
-        })
-        
-        if self.ai_opponent_enabled:
-            self._ai_opponent_queue = queue.Queue()
-            self.chara_reply_queue = queue.Queue()
-            self.ai_opponent_thread = threading.Thread(target=self.__get_ai_opponent_response, kwargs={
-                "sys_prompt_solve_maze"     :   "",
-                "sys_prompt_answer"         :   self._gameHandler.ai_opponent_prompt
-            })
-            self.ai_opponent_thread.start()
-        
-        self._chatGPT_thread.start()
 
+        # Setting the queue for external maze screen and
+        # passing initial data to it
+        self._maze_window_queue = maze_data_queue
+        self.__update_game_stats()
+
+        # Print welcome message by initializing CommandHandler
+        self._commandHandler = Command(self)
     
+    def startTimer(self):
+        self.startTime = time.perf_counter()
+        self.chat_window.setTimer(self.startTime)
+
+    def endTimer(self):
+        if self.startTime != -1:
+            self.endTime = time.perf_counter()
+            self.playTime = self.endTime - self.startTime
+            self._commandHandler.setPlayTime(self.playTime)
+        else:
+            print("timer was not started")
+
     def run(self):
         """
-        The main game loop related to the current Game instance.
+        The main game loop related to the current Game instance that processes
+        one player instance with direct input on game's chat screen.
 
         Returns:
             None : Doesn't return any value.
@@ -176,46 +185,54 @@ class Game():
         last_chara_reply = ["", False]
         
         
+        # Initializing the first session
+        if(self.__choose_difficulty()):
+            self.__update_game_stats()
+            return
+
         running = not self.chat_window.is_quit
-        
-        if self.ai_opponent_enabled:
-            self.chara_reply_queue.put(last_chara_reply)
-        
-        while running:    
-            input = ""
-            role = ""
+        while running:
+            # Getting user's input
+            player_input, is_command = self.__get_user_input()
+            if (player_input != ""):
+                # Displaying it
+                print(f"[Interaction]\nPayer: {player_input}")
+                self.chat_window.add_message(player_input, 'You')
                 
-            if (self.ai_opponent_enabled):
-                try:
-                    input = self._ai_opponent_queue.get(False)
-                    role = "AI_Solver.exe"
-                except queue.Empty as e:
-                    pass
-            else:
-                input = self._get_user_input()
-                role = "You"
+                # Trying to execute it
+                if not is_command:
+                    # and if failed sending the message to ChatGPT
+                    self._player_input_queue.put(player_input)
+
+            # Processing player's ChatGPT's answer
+            if (not self._player_response_queue.empty()):
+                data = self._player_response_queue.get(False)
+
+                chatGPT_content = data.get("content")
+                role = data.get("role")
                 
-            if (input != ""):
-                print(f"[Interaction]\n{role}: {input}")
-                
-                # diplay user input on screen
-                self.chat_window.add_message(input, role)
-                
-                if not self._commandHandler.execute(input):
-                    self._chat_queue.put(input)
-                         
-            last_chara_reply = self.__apply_movement()
-            
-            if last_chara_reply[0] != "" and self.ai_opponent_enabled:
-                self.chara_reply_queue.put(last_chara_reply)
-            
+                if role != "Error":
+                    role = self.prompt[0]
+                self.chat_window.add_message(chatGPT_content, role)
+                self.chat_window.update()
+
+                mVector = data.get("mVector")
+                self.__apply_movement(self.player, mVector)
+
+                # Playing ChatGPT's message as audio, if audio is turned on
+                if (self.audio_mode):
+                    self._audio_is_ready_event.wait()
+                    self._audio_handler.play()
+                    self._audio_is_ready_event.clear()
+
             self.chat_window.update()
             running = not self.chat_window.is_quit
             
             if self._gameHandler.isGameOver:
                 self.__run_idle()
                 continue
-
+            
+            # Loading support messages during tutorial
             if (len(self.chat_window.NOTES) != 0):
                 self._gameHandler.clear_char_hint()
                 self._commandHandler.show_guide_messages(self.chat_window.NOTES[0]['ID'])
@@ -226,8 +243,44 @@ class Game():
 
         # Final update to close maze window
         self.__update_game_stats()
+
+
+    def _run_ai(self):
+        """
+        Processes AI-opponent's ChatGPT client's answers according to game rules
+        and passes them as context for further AI-inputs.
+        """
+
+        while (not self._gameOver_event.is_set()):
+            # Idling, if there's no response from ChatGPT
+            if (self._ai_response_queue.empty()):
+                continue
+            
+            # Getting ChatGPT's response
+            data = self._ai_response_queue.get(False)
+
+            # Processing it's movement vector
+            mVector = data.get("mVector")
+            self.__apply_movement(self.opponent, mVector)
+
+            # and showing it's content on the second chat screen
+            chatGPT_content = data.get("content")
+            role = data.get("role")
+            
+            message_dict = {"MESSAGE": [chatGPT_content, self.prompt[0]]}
+            if (role == "Error"):
+                message_dict["MESSAGE"][1] = "Error"
+            self.opponent_chat_queue.put(message_dict)
+
+            # Passing the answer's text as context for further AI-inputs
+            # (onto __get_ai_input() running on _ai_input_thread)
+            if (chatGPT_content != ""):
+                self._ai_context_queue.put(chatGPT_content)
         
-        
+        # Moving (hiding) the player out of the maze at the end
+        self.opponent.set_position([-1, -1])
+
+
     def close(self):
         """
         Closes the game with finishing pygame and used threads.
@@ -237,12 +290,18 @@ class Game():
         """
         if self._idleTimer.is_alive():
             self.__stop_idle()
+
         self._gameOver_event.set()
-        self._chatGPT_thread.join()
+        if(self._player_response_thread != None):
+            self._player_response_thread.join()
+        self.__stop_ai_input_output()
+
+        self.opponent_chat_queue.put({'MESSAGE': None})
         self.chat_window.close()
 
         data_dict = {
             'PLAYER': self.player,
+            'OPPONENT': self.opponent,
             'STATS': self._gameStats,
             'RUN': self.chat_window.is_quit,
             'NOTE': None
@@ -250,163 +309,24 @@ class Game():
         self._maze_window_queue.put(data_dict)
 
 
-    def _get_user_input(self):
-        user_input = ""
-        
-        # get user input either via audio or text input
-        if (self.audio_mode):
-            user_input = self.__get_audio_user_input().strip()
-        else:
-            user_input = self.chat_window.get_user_input()
-        
-        return user_input
-    
-    
-    def __get_ai_opponent_response(self, sys_prompt_solve_maze, sys_prompt_answer):
-        chatGPT_opponent = ChatGPT_Opponent(CONFIG_FILE_NAME, GPT_MODEL, sys_prompt_solve_maze, sys_prompt_answer)
-        maze_solution = self.maze[3]
-        
-        while not self._gameOver_event.is_set():
-            try:
-                chara_reply = self.chara_reply_queue.get(False)
-                if chara_reply[1] == True:
-                    maze_solution = maze_solution[1:]
-                
-                next_move = maze_solution[0]
-                    
-                opponent_input_message = chatGPT_opponent.get_movement_message(maze=self.maze, move=next_move, current_pos=self.player.currentPosition, end_pos=self.maze[2], chara_response=chara_reply)
-                self._ai_opponent_queue.put(opponent_input_message)
-            except queue.Empty as e:
-                pass
-            
-            
-    def __move_until_wall(self, mVector: list[int]):
+    def __get_user_input(self):
         """
-        Moves the player towards the given move vector till the next wall\n
-        or finish point. If the player runs out of maze, it'll be switched to\n
-        the next one according to maze preset's connection.
-        
-        Parameters
-        ----------
-            mVector : list[int]
-                The movement vector to add to player's position.
-        
+        Provides last user's input as text. The source is defined by
+        self.audio_mode flag and is either the audio file or a line received
+        from internal chat window.
+
         Returns:
-            None : Doesn't return any value.
+            tupel: First Value is the user's input, second value is a bool for if the input is a command.
         """
-        while True:
-            # Showing end screen if finish arrived
-            if self._gameHandler.check_finish(self.player.currentPosition):
-                print(f"[Session ended]\n" +
-                      "Player successfully arrived the finish at {self.maze[2]} (~ UwU)~")
-                
-                self._gameHandler.reset_game(player = self.player, isFinished = True)
-                self._gameOver_event.set()
-                # Print end message
-                self._commandHandler.execute("__/finish")
-                break
+        
+        user_input = self.chat_window.get_user_input()
+        is_command = self._commandHandler.execute(user_input)
+        
+        if(self.audio_mode):
+            user_input = self.__get_audio_user_input()
             
-            nextStep = [self.player.currentPosition[0] + mVector[0],
-                        self.player.currentPosition[1] + mVector[1]]
-
-            # Going to the next section of the maze preset if reached the border
-            if self._gameHandler.check_border(nextStep):
-                self._gameHandler.switch_section(self.player)
-                self.__update_game_stats()
-                nextStep = [self.player.currentPosition[0] + mVector[0],
-                            self.player.currentPosition[1] + mVector[1]]
-            
-            # Stop moving in front of a wall
-            if self._gameHandler.check_wall(nextStep):
-                self._gameHandler.reduce_debuffs(self.player)
-                break
-            
-            self.player.move(mVector)
-            # * The maze and player are displayed on separate Process
-            # * bcs of pygame :)
-            data_dict = {
-                'PLAYER': self.player,
-                'STATS': self._gameStats,
-                'RUN': self.chat_window.is_quit,
-                'NOTE': None
-            }
-            self._maze_window_queue.put(data_dict)
-
-            time.sleep(0.3)
-        
-        # Stock player position (in non-rotated maze)
-        position = self.player.get_rotated_position(4 - self._gameStats['DEBUFFS']['ROTATION'])
-        # Console output of player position for debugging
-        print(f"[Movement stopped]\nPlayer position: {position}")
-
-
-    def __rough_request_debuff(self):
-        """
-        Lets GameHandler apply debuffs and print them in chat afterwards.
-        
-        Returns:
-            None : Doesn't return any value.
-        """
-        debuffInfos = self._gameHandler.apply_debuffs(self.player)
-        for debuff in debuffInfos:
-            self.chat_window.add_message(debuff, "System")
-
-    
-    def __apply_movement(self):
-        """
-        Retrieves the movement vector from the ChatGPT response.
-
-        This method fetches the movement vector from the ChatGPT response queue.
-        It also calls the display/audio methods of the screen class in order to display/playback the ChatGPT response.
-        
-        It then moves the player or applays debuffs.
-
-        Parameters
-        ----------
-        None
-
-        Returns
-        -------
-        string
-            Character message from the maze.
-        """
-        mVector = [0, 0]
-        move_success = False
-        
-        try:
-            data = self._chatgpt_queue.get(False)
-        except queue.Empty as e:
-            return ["", False]
-        
-        mVector = data.get("mVector")
-        chatGPT_content = data.get("content")
-        role = data.get("role")
-        
-        if role == "Error":
-            self.chat_window.add_message(chatGPT_content, role)
-        else:
-            self.chat_window.add_message(chatGPT_content, self.prompt[0])
-        
-        # play ChatGpt message as audio if audio is turnd on  
-        if (self.audio_mode):
-            self._audio_is_ready_event.wait()
-            self._audio_handler.play()
-            self._audio_is_ready_event.clear()
-        
-        # apply debuffs or move the player accordingly        
-        if mVector == [-1, -1]:
-                self.__rough_request_debuff()
-                move_success = False
-        elif mVector != [0,0]:
-            self.__move_until_wall(mVector)
-            self._gameHandler.clear_char_hint()    
-            move_success = True
-        
-        self.__update_game_stats()
-
-        return [chatGPT_content, move_success]
-        
-
+        return user_input, is_command
+               
         
     def __get_audio_user_input(self):
         """
@@ -444,53 +364,249 @@ class Game():
             self._audio_handler.is_audio_ready = False
         
         return audio_input_as_text
+
+
+    def __get_ai_input(self, sys_prompt_solve_maze, sys_prompt_answer):
+        """
+        Retrieves a generated input from a ChatGPT_Opponent client
+        with reference to the last answer from a standard ChatGPT client.
+
+        Args:
+            sys_prompt_solve_maze (str): The setup prompt with maze solving's instructions.
+            sys_prompt_answer (str): The setup prompt with answer building's instructions.
+        """
+
+        from ChatGpt_Opponent import ChatGPT_Opponent
+
+        chatGPT_opponent = ChatGPT_Opponent(CONFIG_FILE_NAME, GPT_MODEL, sys_prompt_solve_maze, sys_prompt_answer)
+
+        while not self._gameOver_event.is_set():
+            try:
+                # Getting the last ChatGPT's answer
+                chara_reply = self._ai_context_queue.get(False)
+                # Generating an input, passing it to ChatGPT's thread
+                # (onto __get_chatgpt_response() running on _ai_response_thread)
+                ai_input_message = chatGPT_opponent.get_movement_message(maze= self.maze,
+                                                                         current_pos= self.opponent.currentPosition,
+                                                                         end_pos= self.maze[2],
+                                                                         chara_response= chara_reply)
+                self._ai_input_queue.put(ai_input_message)
+
+                # and showing it on the second chat screen
+                message_dict = {"MESSAGE": [ai_input_message, self.opponent.name]}
+                self.opponent_chat_queue.put(message_dict)
+            except queue.Empty as e:
+                pass
+                
+
+    def __move_until_wall(self, player : Player, mVector: list[int]):
+        """
+        Moves the player towards the given moving vector till the next wall
+        or finish point. If the player runs out of maze, it'll be switched to
+        the next one according to maze preset's connection.
+        
+        Parameters
+        ----------
+            player : Player
+                The instance of a player to move.
+            mVector : list[int]
+                The movement vector to add to player's position.
+        
+        Returns:
+            None : Doesn't return any value.
+        """
+        while True:
+            # Showing end screen, if finish was arrived
+            if self._gameHandler.check_finish(player.currentPosition):
+                print(f"[Session ended]\n" +
+                      f"{player.name} successfully arrived the finish at {self.maze[2]} (~ UwU)~")
+                
+                self.endTimer()
+                self._finish(winner= player)
+                break
+            
+            nextStep = [player.currentPosition[0] + mVector[0],
+                        player.currentPosition[1] + mVector[1]]
+
+            # Going to the next section of the maze preset if reached the border
+            if self._gameHandler.check_border(nextStep):
+                self._gameHandler.switch_section(player)
+                self.__update_game_stats()
+                nextStep = [player.currentPosition[0] + mVector[0],
+                            player.currentPosition[1] + mVector[1]]
+            
+            # Stop moving in front of a wall
+            if self._gameHandler.check_wall(nextStep):
+                self._gameHandler.reduce_debuffs(player)
+                break
+            
+            player.move(mVector)
+            # * The maze and player are displayed on separate Process
+            # * bcs of pygame :)
+            self.__update_game_stats()
+
+            time.sleep(0.3)
+        
+        # Stock player position (in non-rotated maze)
+        position = player.get_rotated_position(4 - self._gameStats['DEBUFFS']['ROTATION'])
+        # Console output of player position for debugging
+        print(f"[Movement stopped]\n{player.name}'s position: {position}")
+
+
+    def __rough_request_debuff(self, player : Player, get_hint : bool = False):
+        """
+        Lets GameHandler apply debuffs and print them in chat afterwards.
+        
+        Parameters
+        ----------
+        player : Player - The player's instance (either of human or AI)
+            to apply debuffs onto.
+        get_hint : bool - A flag to load a char's hint that should be displayed.
+            (False by default).
+
+        Returns:
+            None : Doesn't return any value.
+        """
+        applied_rotations = self._gameStats['DEBUFFS']['ROTATION']
+        debuffInfos = self._gameHandler.apply_debuffs(player, get_hint)
+        for debuff in debuffInfos:
+            if (get_hint):
+                self.chat_window.add_message(debuff, "System")
+            else:
+                message_dict = {'MESSAGE': [debuff, 'System']}
+                self.opponent_chat_queue.put(message_dict)
+        
+        # If a rotation was applied, rotating the opponent as well
+        if (applied_rotations != self._gameHandler.appliedDebuffs['ROTATION']):
+            opponent = self.opponent if player == self.player else self.player
+            newPosition = opponent.get_rotated_position()
+            opponent.set_position(newPosition)
+
     
+    def __apply_movement(self, player : Player, mVector : list[int]):
+        """
+        This method fetches the movement vector from the ChatGPT's response
+        to move the player's instance or to apply debuffs on it.
+
+        Parameters
+        ----------
+        player : Player - The player's instance (either of human or AI)
+            to apply movement onto after processing it's input.
+        mVector : list[int] - The movement vector of ChatGPT client's response
+            that's related to the given player's instance.
+        """
+                        
+        # apply debuffs
+        if mVector == [-1, -1]:
+                get_hint = player != self.opponent
+                self.__rough_request_debuff(player, get_hint)
+        # or move the player accordingly
+        elif mVector != [0,0]:
+            self._gameHandler.clear_char_hint()
+            self.__move_until_wall(player, mVector)
+        
+        self.__update_game_stats()
+
 
     def reset(self):
         """
-        Resets the game to the start instance (selecting difficulty).
+        Stops all threads, clears all chats and resets the game to the start instance
+        (selecting difficulty).
 
         Returns:
             None : Doesn't return any value.
         """
         self.__stop_idle()
+
+        self._gameOver_event.set()
+
+        self.__clear_queues()
+        self._player_response_thread.join()
+        self.__stop_ai_input_output()
+
         self._gameHandler.reset_game(self.player)
         self.__update_game_stats('CLEAR')
+        self.opponent_chat_queue.put({'MESSAGE': ['CLEAR', 'System']})
         
         # gameStats will be additionally updated here
+        self._gameOver_event.clear()
         self.__choose_difficulty()
-        
-        self.__clear_queues()
-        self.__restart_chatGPT_thread()
         
         
     def restart(self):
         """
         Lets the user retry the current maze with the current prompt.
-        Doesn't reset chatgpt history.
 
         Returns:
             None : Doesn't return any value.
         """
         self.__stop_idle()
+        self._gameOver_event.set()
         self._gameHandler.restart_game(self.player)
         if (self._commandHandler.is_guide_required):
             self._commandHandler.load_notes(load_messages= True)
         else:
             self._commandHandler.execute('__/start')
 
+        self.__stop_ai_input_output()
+        self._ai_opponent_thread.join()
+        self.__restart_player_response_thread()
+        self.__clear_queues()
+
         self.__update_game_stats('CLEAR')
+        self.opponent_chat_queue.put({'MESSAGE': ['CLEAR', 'System']})
 
         self.chat_window.update()
-        
-        self.__clear_queues()
-        self.__restart_chatGPT_thread()       
 
-       
+        self.opponent.set_position([-1, -1])
+        if (self.ai_opponent_enabled):
+            self.opponent.set_position(self.player.currentPosition)
+            self.__start_ai_opponent()
+        else:
+            system_message = 'In dieser Runde ist der KI-Gegner ausgeschaltet. ' \
+                             'Starte eine neue mit \"/newgame\", um dies zu ändern :)'
+            self.opponent_chat_queue.put({'MESSAGE': [system_message, 'System']})
+
+
+    def _finish(self, winner : Player):
+        """
+        Stops current session, clears all queues and
+        stops all ChatGPT threads including ones of AI-opponent.
+
+        Args:
+            winner (Player): The instance of a player that should be
+                considered as the winner of this session.
+        """
+
+        # Resetting the game
+        self._gameHandler.reset_game(player= winner,
+                                        isFinished= True,
+                                        hasOpponent= self.ai_opponent_enabled)
+        self.player.set_position([-1, -1])
+        self.opponent.set_position([-1, -1])
+        self._gameOver_event.set()
+
+        # Clearing queues and stopping all ChatGPT threads
+        self.__clear_queues()
+        self._player_response_thread.join()
+        self.__stop_ai_input_output()
+
+        # Removing all info boxes from MazeScreen
+        self.__update_game_stats('CLEAR')
+        
+        # Showing ending messages
+        self._commandHandler.execute("__/finish")
+
+        winner_name = 'Maschine' if winner.name == 'AI_Solver.exe' else 'Menschheit'
+        finish_message = f'Das Spiel ist zu Ende. In dieser Runde hat die {winner_name} gewonnen.'
+        self.chat_window.add_message(finish_message, 'System')
+        self.opponent_chat_queue.put({'MESSAGE': [finish_message, 'System']})
+
+
     def __choose_difficulty(self):
         """
         Lets the user choose the next difficulty and start a new game
-        whether with a tutorial or not.
+        whether with a tutorial/AI-opponent or not.
         The choice is given to GameHandler instance to receive
         a ChatGPT prompt and selected maze.
 
@@ -503,9 +619,11 @@ class Game():
         self.chat_window.add_message('Wähle dein Schwierigkeitsgrad aus:|[E]ASY / [N]ORMAL / [H]ARD',
                                      'System')
         level = ""
-        while level == "":
+        while level == "" and self.chat_window.is_quit == False:
             self.chat_window.update()
-            user_input = self.chat_window.get_user_input()
+            
+            #user_input = self.chat_window.get_user_input()
+            user_input, is_commmand = self.__get_user_input()
             
             # Drawing idle frame (maze)
             self.__run_idle()
@@ -513,9 +631,19 @@ class Game():
             if (user_input == ""):
                 continue
             
+            if(self.chat_window.is_quit):
+                return self.chat_window.is_quit
+            
             # Showing user's input and validating it
             self.chat_window.add_message(user_input, 'You')
+            
+            if(is_commmand):
+                continue
+            
             level = user_input.upper()
+
+            # Starting the Timer
+            self.startTimer()
             
             if (len(level) == 1):
                 for option in options:
@@ -535,9 +663,15 @@ class Game():
         self.chat_window.add_message('Willst du eine kurze Anleitung anschauen?|[J]a / [N]ein',
                                      'System')
         guide = ''
-        while guide == '':
+        while guide == '' :
             self.chat_window.update()
-            guide = self.chat_window.get_user_input()
+            guide, is_commmand = self.__get_user_input()
+            
+            if(is_commmand):
+                guide = ''
+                
+            if(self.chat_window.is_quit):
+                return self.chat_window.is_quit
             
             # Drawing idle frame (maze)
             self.__run_idle()
@@ -548,10 +682,36 @@ class Game():
         is_guide_required = guide[0].upper() == 'J'
         print(f'Guide required: <{is_guide_required}>')
 
+        # Asking for the AI-opponent
+        self.ai_opponent_enabled = False
+        if (level != 'HARD'):
+            self.chat_window.add_message('Willst du gegen einen KI spielen?|[J]a / [N]ein',
+                                        'System')
+            ai_opponent = ''
+            while ai_opponent == '' :
+                self.chat_window.update()
+                ai_opponent, is_commmand = self.__get_user_input()
+                
+                if(is_commmand):
+                    ai_opponent = ''
+                    
+                if(self.chat_window.is_quit):
+                    return self.chat_window.is_quit
+                
+                # Drawing idle frame (maze)
+                self.__run_idle()
+            # Showing user's input and processing it
+            self.chat_window.add_message(ai_opponent, 'You')
+            self.chat_window.update()
+
+            self.ai_opponent_enabled = ai_opponent[0].upper() == 'J'
+        print(f"AI-opponent enabled: <{self.ai_opponent_enabled}>")
+
         # Stopping idle animation
         self.__stop_idle()
         # Setting the session
         self._gameHandler.set_level(self.player, level)
+        self.opponent.set_position(self.player.currentPosition)
 
         # Showing session's info to the user
         self.chat_window.add_message(f'Lade das Maze: {self._gameHandler._startMazePreset}', 'System')
@@ -562,7 +722,7 @@ class Game():
         time.sleep(3)
 
         # Why not (。・ω・。)
-        good_luck_message = 'Viel Spass!'
+        good_luck_message = 'Viel Spaß!'
         if (self._gameHandler._difficulty == 'HARD'):
             good_luck_message = 'Viel Erfolg.'
         if (self._gameHandler._startMazePreset == 'maze_3.3.0'):
@@ -576,6 +736,20 @@ class Game():
         self.__update_game_stats()
         self.prompt = self._gameHandler.prompt
 
+        # Setting the ChatGPT client with a thread
+        # to answer to both players' inputs
+        self.__restart_player_response_thread()
+
+        # Setting the AI-opponent client with a thread
+        # to imitate an opponent
+        if (self.ai_opponent_enabled):
+            self.__start_ai_opponent()
+        else:
+            self.opponent.set_position([-1, -1])
+            system_message = 'In dieser Runde ist der KI-Gegner ausgeschaltet. ' \
+                             'Starte eine neue mit \"/newgame\", um dies zu ändern :)'
+            self.opponent_chat_queue.put({'MESSAGE': [system_message, 'System']})
+
         # Clearing the chat
         self.chat_window.clear_chat()
         # and loading the tutorial if requested
@@ -588,9 +762,9 @@ class Game():
             self._commandHandler.execute('__/start')
 
 
-    def __get_chatgpt_response(self, chatgpt, prompt):
+    def __get_chatgpt_response(self, chatgpt, prompt, input_queue, output_queue):
         """
-        Retrieves and processes responses from the ChatGPT model.
+        Retrieves responses from the ChatGPT model.
 
         This method runs in a separate thread and continuously fetches user inputs
         from the screen queue and sends them to the ChatGPT model. 
@@ -601,12 +775,17 @@ class Game():
             An instance of the ChatGPT class used to interact with the ChatGPT model.
         prompt : str
             The initial prompt to set the context for the ChatGPT model.
+        input_queue : threading.Queue
+            The queue to get player's inputs from.
+        output_queue : threading.Queue
+            The queue to put ChatGPT's answers into.
 
         Returns
         -------
         data : dict
             A dictionary containing the movement vector and the ChatGPT response.
-            In order to be processed by the main game loop the data is put into the chatGPT queue.
+            In order to be processed by the main game loop the data is put
+            into the passed output queue.
         """
         from ChatGPT_Movment_Controller import chatgpt_movment
         
@@ -625,7 +804,7 @@ class Game():
 
         while not self._gameOver_event.is_set():
             try:        
-                msg = self._chat_queue.get(False)
+                msg = input_queue.get(False)
                 #chatGPT call
                 data["mVector"], data["content"] = movmentChatGPT.get_vector(msg, temperatur, prompt)
                 
@@ -636,7 +815,7 @@ class Game():
                     self._audio_is_ready_event.set()
                 
                 data["role"] = "GPT-4o" 
-                self._chatgpt_queue.put(data)
+                output_queue.put(data)
             except queue.Empty:
                 pass
             except OSError as e:
@@ -649,8 +828,9 @@ class Game():
                 data["mVector"] = [0, 0]
                 data["content"] = "Ups es scheint als könnte ich die OpenAI Server nicht erreichen. Versuch es doch einfach nochmal :)"
                 data["role"] = "Error"
-                self._chatgpt_queue.put(data)
+                output_queue.put(data)
                 print("API CALL ERROR")
+            
 
             
     def __run_idle(self):
@@ -667,9 +847,9 @@ class Game():
         runTime = self.maze[3]
         
         self._idleTimer = threading.Timer(runTime, self.__switch_idle_frame)
-        self._idleTimer.start()
-        
-        
+        self._idleTimer.start()        
+    
+    
     def __stop_idle(self):
         """
         Stops idle animations by cancelling and finishing active idleTimers.
@@ -679,8 +859,8 @@ class Game():
         """
         self._idleTimer.cancel()
         self._idleTimer.join()
-        
-        
+    
+    
     def __switch_idle_frame(self):
         """
         Switches active maze (idle frame) to the next one.\n
@@ -714,6 +894,7 @@ class Game():
 
         data_dict = {
             'PLAYER': self.player,
+            'OPPONENT': self.opponent,
             'STATS': self._gameStats,
             'RUN': self.chat_window.is_quit,
             'NOTE': maze_note
@@ -723,7 +904,7 @@ class Game():
 
     def __clear_queues(self):
         """
-        Clears the ChatGPT and screen input queues.
+        Clears the ChatGPT's and input queues.
 
         Parameters
         ----------
@@ -733,13 +914,15 @@ class Game():
         -------
         None
         """
-        self._chatgpt_queue.queue.clear()
-        self._chat_queue.queue.clear()
-        self._ai_opponent_queue.queue.clear()
-        self.chara_reply_queue.queue.clear()
+        self._player_response_queue.queue.clear()
+        self._player_input_queue.queue.clear()
+
+        self._ai_response_queue.queue.clear()
+        self._ai_input_queue.queue.clear()
+        self._ai_context_queue.queue.clear()
     
     
-    def __restart_chatGPT_thread(self):
+    def __restart_player_response_thread(self):
         """
         Restarts the ChatGPT response handling thread.
 
@@ -758,22 +941,56 @@ class Game():
         # Ending the game to finish chatGPT's thread
         self._gameOver_event.set()
         
-        self._chatGPT_thread.join()
-        self.ai_opponent_thread.join()
+        if (self._player_response_thread != None):
+            self._player_response_thread.join()
         
         self._gameOver_event.clear()
         
         self.chatgpt = ChatGPT(self._apiClient)
 
-        self._chatGPT_thread = threading.Thread(target=self.__get_chatgpt_response,
-                                               kwargs={
-                                                "chatgpt"   : self.chatgpt,
-                                                "prompt"    : self.prompt[1]
-                                                })
-        self._chatGPT_thread.start()
-        
-        self.ai_opponent_thread = threading.Thread(target=self.__get_ai_opponent_response, kwargs={
-                "sys_prompt_solve_maze"     :   "",
-                "sys_prompt_answer"         :   self._gameHandler.ai_opponent_prompt
-            })
-        self.ai_opponent_thread.start()
+        self._player_response_thread = threading.Thread(target= self.__get_chatgpt_response,
+                                                        kwargs= {
+                                                            "chatgpt": self.chatgpt,
+                                                            "prompt": self.prompt[1],
+                                                            "input_queue": self._player_input_queue,
+                                                            "output_queue": self._player_response_queue
+                                                            })
+        self._player_response_thread.start()
+ 
+    
+    def __start_ai_opponent(self):
+        """
+        (Re-)starts AI-opponent's input, response and logic threads.
+        """
+
+        self._ai_response_thread = threading.Thread(target= self.__get_chatgpt_response,
+                                                    kwargs= {
+                                                        "chatgpt": self._ai_chatgpt,
+                                                        "prompt": self.prompt[1],
+                                                        "input_queue": self._ai_input_queue,
+                                                        "output_queue": self._ai_response_queue
+                                                    })
+        self._ai_response_thread.start()
+
+        self._ai_input_thread = threading.Thread(target= self.__get_ai_input,
+                                                 kwargs= {
+                                                     "sys_prompt_solve_maze": "",
+                                                     "sys_prompt_answer": ""
+                                                     })
+        self._ai_input_thread.start()
+        self._ai_context_queue.put('')
+
+        self._ai_opponent_thread = threading.Thread(target= self._run_ai,
+                                                    kwargs= {})
+        self._ai_opponent_thread.start()
+    
+    
+    def __stop_ai_input_output(self):
+        """
+        Stops all AI-opponent input/output threads.
+        """
+
+        if (self._ai_input_thread != None):
+            self._ai_input_thread.join()
+        if (self._ai_response_thread != None):
+            self._ai_response_thread.join()
