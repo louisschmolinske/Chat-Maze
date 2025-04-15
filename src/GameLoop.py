@@ -193,13 +193,16 @@ class Game():
         running = not self.chat_window.is_quit
         while running:
             # Getting user's input
-            player_input, is_command = self.__get_user_input()
+
+            # Separate is_command from getting user input
+            player_input = self.__get_user_input()
             if (player_input != ""):
                 # Displaying it
                 print(f"[Interaction]\nPayer: {player_input}")
                 self.chat_window.add_message(player_input, 'You')
                 
                 # Trying to execute it
+                is_command = self._commandHandler.execute(player_input)
                 if not is_command:
                     # and if failed sending the message to ChatGPT
                     self._player_input_queue.put(player_input)
@@ -331,12 +334,11 @@ class Game():
         """
         
         user_input = self.chat_window.get_user_input()
-        is_command = self._commandHandler.execute(user_input)
-        
+
         if(self.audio_mode):
             user_input = self.__get_audio_user_input()
             
-        return user_input, is_command
+        return user_input
                
         
     def __get_audio_user_input(self):
@@ -635,7 +637,7 @@ class Game():
             self.chat_window.update()
             
             #user_input = self.chat_window.get_user_input()
-            user_input, is_commmand = self.__get_user_input()
+            user_input = self.__get_user_input()
             
             # Drawing idle frame (maze)
             self.__run_idle()
@@ -649,6 +651,7 @@ class Game():
             # Showing user's input and validating it
             self.chat_window.add_message(user_input, 'You')
             
+            is_commmand = self._commandHandler.execute(user_input)
             if(is_commmand):
                 continue
             
@@ -677,8 +680,9 @@ class Game():
         guide = ''
         while guide == '' :
             self.chat_window.update()
-            guide, is_commmand = self.__get_user_input()
+            guide = self.__get_user_input()
             
+            is_commmand = self._commandHandler.execute(guide)
             if(is_commmand):
                 guide = ''
                 
@@ -702,8 +706,9 @@ class Game():
             ai_opponent = ''
             while ai_opponent == '' :
                 self.chat_window.update()
-                ai_opponent, is_commmand = self.__get_user_input()
+                ai_opponent = self.__get_user_input()
                 
+                is_commmand = self._commandHandler.execute(ai_opponent)
                 if(is_commmand):
                     ai_opponent = ''
                     
@@ -974,7 +979,6 @@ class Game():
         """
         (Re-)starts AI-opponent's input, response and logic threads.
         """
-
         self._ai_response_thread = threading.Thread(target= self.__get_chatgpt_response,
                                                     kwargs= {
                                                         "chatgpt": self._ai_chatgpt,
