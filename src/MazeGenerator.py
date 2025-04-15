@@ -42,8 +42,17 @@ class MazeGenerator():
             maze_preset : list[list[int]]
                 The requested maze preset.
         """
-        section = preset_id[-1]
-        preset = preset_id[:-2]
+
+        # Accessing preset's infos
+        id_split = preset_id.split('.')
+        # Idle presets consist of two parts
+        preset = id_split[0]
+        section = id_split[1]
+
+        # Maze presets have three parts
+        if (len(id_split) == 3):
+            preset = id_split[0] + '.' + id_split[1]
+            section = id_split[2]
 
         return self._PRESET_LIBRARY[preset][section]
     

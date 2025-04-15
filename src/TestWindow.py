@@ -43,6 +43,15 @@ def run_maze():
       [ 1, 1 ],
       [ 15, 14 ]]
     maze_window.player = Player(maze_window.maze[1])
+    maze_window.opponent = Player(maze_window.maze[1])
+    maze_window.opponent.set_position([14, 14])
+
+    maze_window._applied_debuffs = {
+        "ROTATION": 0,
+        "BLINDNESS": [[0, 17], [5, 4]],
+        "INVISIBILITY": [5, 5],
+        "HINT": ''
+    }
 
     is_running = True
 

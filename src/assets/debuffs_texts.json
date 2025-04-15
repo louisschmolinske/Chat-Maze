@@ -1,7 +1,7 @@
 {
   "ROTATION"    : "Du hast nun gemerkt, dass du das Labyrinth falsch ansiehst, und drehst die Karte einmal >:3",
-  "BLINDNESS"   : "Ploetzlich merkst du, dass es im Labyrinth sehr sehr dunkel wird. Du siehst nun auch nicht viel weiter als dein Verbuendeter.",
-  "INVISIBILITY": "Dein Verbuendeter hat nun genug von dir. Er/sie will dich nicht mehr sehen ( ;_;)",
-  "RANDOM MOVE" : "Du hast deinen Verbuendeten genervt und er/sie entscheidet, einen zufaeligen Schritt zu machen >:(",
-  "TELEPORT"    : "Dein Verbuendeter ist deprimiert und ist nun weggerannt. Vielleicht solltet ihr euch etwas verstaendlicher unterhalten :("
+  "BLINDNESS"   : "Plötzlich merkst du, dass sich die ganze Dunkelheit um deine Figur sammelt. Du siehst nun gar nichts, was in seiner/ihrer Umgebung passiert.",
+  "INVISIBILITY": "Dein Verbündeter hat nun genug von dir. Er/sie will dich nicht mehr sehen ( ;_;)",
+  "RANDOM MOVE" : "Du hast deinen Verbündeten genervt und er/sie entscheidet, einen zufälligen Schritt zu machen >:(",
+  "TELEPORT"    : "Dein Verbündeter ist deprimiert und ist nun weggerannt. Vielleicht solltet ihr euch etwas verständlicher unterhalten :("
 }
