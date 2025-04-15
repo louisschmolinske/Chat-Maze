@@ -181,6 +181,9 @@ class Game():
         Returns:
             None : Doesn't return any value.
         """
+        # content, if last move was successful
+        last_chara_reply = ["", False]
+        
         
         # Initializing the first session
         if(self.__choose_difficulty()):

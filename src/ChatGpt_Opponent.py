@@ -9,8 +9,8 @@ class ChatGPT_Opponent():
         self.chatgpt_maze_solver = ChatGPT(api_client)
         
         
-        # self.sys_prompt_maze_solver = sys_prompt_maze_solver
-        # self.sys_prompt_character_engagement = sys_prompt_character_engagement
+        self.sys_prompt_maze_solver = sys_prompt_maze_solver
+        self.sys_prompt_character_engagement = sys_prompt_character_engagement
         
         self.sys_prompt_maze_solver = "Gib eine zufällige Richtung an. Valide Richtungen sind: right, left, up, down. Gib nur die Richtungen, nichts weiter, und verwende genau die Schreibweise: right, left, up, down"
         self.sys_prompt_character_engagement = "Du musst einen Character in einem Spiel steuern. Du bekommst die Richtung übergeben, in die der Charakter als nächstes laufen soll. Schreibe einen Satz, in dem du dem Charakter sagst, dass er oder sie in diese Richtung laufen soll. Wenn der Charakter mit deiner Anweisung nicht zufrieden ist, wird er es dir sagen und du musst es nochmal versuchen."
@@ -18,11 +18,10 @@ class ChatGPT_Opponent():
         self.model = chatgpt_model
     
     
-    def get_movement_message(self, maze, current_pos, end_pos, chara_response):
+    def get_movement_message(self, maze, move, current_pos, end_pos, chara_response):
+        #move = self.__solve_maze__(maze, current_pos, end_pos)
         
-        move = self.__solve_maze__(maze, current_pos, end_pos)
-        
-        instruction = chara_response + " " + move
+        instruction = chara_response[0] + " " + move
         
         try:
             response = self.chatgpt_maze_solver.text_to_text(text=instruction, sys_prompt=self.sys_prompt_character_engagement, model=self.model)

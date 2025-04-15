@@ -166,8 +166,11 @@ class GameHandler():
         promptHints = self._PROMPT_LIBRARY[level][key][1].copy()
 
         self.prompt = [key, promptLine, promptHints]
+        
+        self.ai_opponent_prompt = self._PROMPT_LIBRARY["KI-Bot Prompts"]["KI-Gegner-Einzeln"]
+        
         print(f"In this round ChatGPT is {key}")
-
+    
     # endregion
     # region [Maze-look-ups and switching]
     # These are methods to interact with maze maps
