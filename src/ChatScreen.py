@@ -12,6 +12,7 @@ class ChatScreen(Screen):
     # Re-referencing default color to freely access it
     # as methods' default parameter ¯\_(ツ)_/¯
     DEFAULT_TEXT_COLOR = Screen.DEFAULT_TEXT_COLOR
+    TIMER_TEXT_COLOR = Screen.TIMER_TEXT_COLOR
     
     # Maximal amount of chat's messages
     MAX_CHAT_LEN = 10
@@ -72,7 +73,7 @@ class ChatScreen(Screen):
             for wrapped_line in wrapped_text:
                 lines.append(wrapped_line)
         if self.startTime != -1:
-            lines.append('[at ' + self.timeToString(self.getCurrentTime()) + ']')
+            lines.append('[' + self.timeToString(self.getCurrentTime()) + ']')
         # and adding the message to the chat history
         self.chat.append((author, lines))
 
@@ -331,6 +332,8 @@ class ChatScreen(Screen):
                 line_pos = (chat_x_offset + line_horizontal_offset,
                             chat_y_offset + chat_lines_count * self.TEXTBOX_HEIGHT)
                 # and drawing it
+                
+
                 self._draw_text_line(line, line_pos)
 
             # Adding a blank line between messages
@@ -353,7 +356,10 @@ class ChatScreen(Screen):
         """
 
         # Preparing pygame stuff
-        text = self.base_font.render(line, True, color)
+        if line[:1] == "[" and line[3] == ":":
+            text = self.base_font.render(line, True, self.TIMER_TEXT_COLOR)
+        else:
+            text = self.base_font.render(line, True, color)
         text_rect = text.get_rect()
         # and drawing the line
         self._window.blit(

@@ -10,6 +10,7 @@ class Screen():
     FONT_SIZE = 28
 
     DEFAULT_TEXT_COLOR = Colors.WHITE.value
+    TIMER_TEXT_COLOR = Colors.GREY.value
 
     # A list to store multiple notes
     NOTES = []
