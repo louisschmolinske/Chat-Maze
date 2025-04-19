@@ -336,11 +336,14 @@ class GameHandler():
             None : Doesn't return any value.
         """
 
-        # Flags to avoid unnecessary debuff clearance
-        isBlindnessExpired = self.appliedDebuffs["BLINDNESS"][0] == 1
-        isInvisExpired = self.appliedDebuffs["INVISIBILITY"] == 1
-        
+        # Differing between human and AI players
         player_index = 0 if player.name != 'AI_Solver.exe' else 1
+
+        # Flags to avoid unnecessary debuff clearance
+        isBlindnessExpired = self.appliedDebuffs["BLINDNESS"][player_index][0] == 1
+        isInvisExpired = self.appliedDebuffs["INVISIBILITY"][player_index] == 1
+        
+        # Reducing debuffs' durations
         self.appliedDebuffs["BLINDNESS"][player_index][0] = max(0, self.appliedDebuffs["BLINDNESS"][player_index][0] - 1)
         self.appliedDebuffs["INVISIBILITY"][player_index] = max(0, self.appliedDebuffs["INVISIBILITY"][player_index] - 1)
 
