@@ -62,7 +62,8 @@ class GameHandler():
             "TEST"  :   [0, 1, 1],
             "EASY"  :   [1, 0, 0],
             "NORMAL":   [2, 1, 5],
-            "HARD"  :   [3, 3, 10]
+            # * Note: due to presentation's format no komplex/hard mazes will be included
+            "HARD"  :   [2, 3, 10]
             }
         
         self._DEBUFFS = {
