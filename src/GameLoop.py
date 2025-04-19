@@ -232,7 +232,6 @@ class Game():
             running = not self.chat_window.is_quit
             
             if self._gameHandler.isGameOver:
-                self.__update_game_stats()
                 self.__run_idle()
                 continue
             
@@ -594,18 +593,20 @@ class Game():
             winner (Player): The instance of a player that should be
                 considered as the winner of this session.
         """
-        # Resetting the game
-        self._gameHandler.reset_game(player= winner,
-                                        isFinished= True,
-                                        hasOpponent= self.ai_opponent_enabled)
-        self.player.set_position([-1, -1])
-        self.opponent.set_position([-1, -1])
-        self._gameOver_event.set()
 
         # Clearing queues and stopping all ChatGPT threads
+        self._gameOver_event.set()
+        
         self.__clear_queues()
         self._player_response_thread.join()
         self.__stop_ai_input_output()
+
+        # Resetting the game
+        self._gameHandler.reset_game(player= winner,
+                                     isFinished= True,
+                                     hasOpponent= self.ai_opponent_enabled)
+        self.player.set_position([-1, -1])
+        self.opponent.set_position([-1, -1])
 
         # Removing all info boxes from MazeScreen
         self.__update_game_stats('CLEAR')
