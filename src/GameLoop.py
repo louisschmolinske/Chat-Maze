@@ -470,9 +470,6 @@ class Game():
         print(f"[Movement stopped]\n{player.name}'s position: {position}")
 
 
-
-
-
     def __rough_request_debuff(self, player : Player, get_hint : bool = False):
         """
         Lets GameHandler apply debuffs and print them in chat afterwards.
@@ -623,7 +620,6 @@ class Game():
         self.opponent_chat_queue.put({'MESSAGE': [finish_message, 'System']})
 
 
-
     def __choose_difficulty(self):
         """
         Lets the user choose the next difficulty and start a new game
@@ -658,8 +654,8 @@ class Game():
             # Showing user's input and validating it
             self.chat_window.add_message(user_input, 'You')
             
-            is_commmand = self._commandHandler.execute(user_input)
-            if(is_commmand):
+            is_command = self._commandHandler.execute(user_input)
+            if(is_command):
                 continue
             
             level = user_input.upper()
@@ -689,8 +685,8 @@ class Game():
             self.chat_window.update()
             guide = self.__get_user_input()
             
-            is_commmand = self._commandHandler.execute(guide)
-            if(is_commmand):
+            is_command = self._commandHandler.execute(guide)
+            if(is_command):
                 guide = ''
                 
             if(self.chat_window.is_quit):
@@ -715,8 +711,8 @@ class Game():
                 self.chat_window.update()
                 ai_opponent = self.__get_user_input()
                 
-                is_commmand = self._commandHandler.execute(ai_opponent)
-                if(is_commmand):
+                is_command = self._commandHandler.execute(ai_opponent)
+                if(is_command):
                     ai_opponent = ''
                     
                 if(self.chat_window.is_quit):
@@ -854,7 +850,6 @@ class Game():
                 data["role"] = "Error"
                 output_queue.put(data)
                 print("API CALL ERROR")
-            
 
             
     def __run_idle(self):
@@ -1010,8 +1005,6 @@ class Game():
         self._ai_opponent_thread = threading.Thread(target= self._run_ai,
                                                     kwargs= {})
         self._ai_opponent_thread.start()
-
-
     
     
     def __stop_ai_input_output(self):
