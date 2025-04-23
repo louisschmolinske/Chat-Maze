@@ -643,14 +643,13 @@ class Game():
         """
 
         # Asking for a difficulty
-        options = ["TEST", "EASY", "NORMAL", "HARD"]
-        self.chat_window.add_message('Wähle dein Schwierigkeitsgrad aus:|[E]ASY / [N]ORMAL / [H]ARD',
+        # * Note: For better presentation experience only EASY mode will be set
+        self.chat_window.add_message('Tippe [E] um das Spiel zu starten',
                                      'System')
         level = ""
         while level == "" and self.chat_window.is_quit == False:
             self.chat_window.update()
             
-            #user_input = self.chat_window.get_user_input()
             user_input = self.__get_user_input()
             
             # Drawing idle frame (maze)
@@ -674,15 +673,11 @@ class Game():
             # Starting the Timer
             self.startTimer()
             
-            if (len(level) == 1):
-                for option in options:
-                    if (level[0] == option[0]):
-                        level = option
-                        break
-            if (level in options):
+            if (level == 'E'):
+                level = 'EASY'
                 break
 
-            self.chat_window.add_message('Einen gültigen bitte -_- (den 1. Buchstaben einzugeben reicht):|[E]ASY, [N]ORMAL, [H]ARD.',
+            self.chat_window.add_message('Bitte [E] drücken und dann [Enter] -_-',
                                          'System')
             level = ""
 
