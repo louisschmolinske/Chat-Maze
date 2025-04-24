@@ -123,13 +123,14 @@ class Command():
     
     
     def __audio_on(self):
-        self.game.audio_mode = True
-        self.game.chat_window.add_message("Drücke STRG und Leertaste zum sprechen", "System")
-
+        # self.game.audio_mode = True
+        # self.game.chat_window.add_message("Drücke STRG und Leertaste zum sprechen", "System")
+        print('[Interaction]\nTried to enable audio I/O')
     
     def __audio_off(self):
-        self.game.audio_mode = False
-        self.game.chat_window.add_message("Die Spracheingabe ist nun deaktiviert", "System")
+        # self.game.audio_mode = False
+        # self.game.chat_window.add_message("Die Spracheingabe ist nun deaktiviert", "System")
+        print('[Interaction]\nTried to disable audio I/O')
 
     def __timer(self):
         if self.playTime == -1:
