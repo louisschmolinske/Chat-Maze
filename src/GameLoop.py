@@ -239,12 +239,12 @@ class Game():
             
             # Loading support messages during tutorial
             if (len(self.chat_window.NOTES) != 0):
-                self._gameHandler.clear_char_hint()
                 self._commandHandler.show_guide_messages(self.chat_window.NOTES[0]['ID'])
                 # Adding the rules' box after the guide is complete
                 if (len(self.chat_window.NOTES) == 1):
-                    self._gameHandler.clear_char_hint()
                     self.__update_game_stats(maze_note= self._commandHandler.rules_note)
+            elif (self._ai_opponent_thread == None and self.ai_opponent_enabled):
+                self.__start_ai_opponent()
 
         # Final update to close maze window
         self.__update_game_stats()
@@ -559,11 +559,18 @@ class Game():
         self.__clear_queues()
         self._player_response_thread.join()
         self.__stop_ai_input_output()
+        self._ai_opponent_thread.join()
+        self._ai_opponent_thread = None
+        self.__clear_queues()
 
         self._gameHandler.reset_game(self.player)
         self.__update_game_stats(maze_note= 'CLEAR')
         self.opponent_chat_queue.put({'MESSAGE': ['CLEAR', 'System']})
         
+        # To be sure players are invisible on start screen :)
+        self.player.set_position([-1, -1])
+        self.opponent.set_position([-1, -1])
+
         # gameStats will be additionally updated here
         self._gameOver_event.clear()
         self.__choose_difficulty()
@@ -586,6 +593,7 @@ class Game():
 
         self.__stop_ai_input_output()
         self._ai_opponent_thread.join()
+        self._ai_opponent_thread = None
         self.__restart_player_response_thread()
         self.__clear_queues()
 
@@ -596,9 +604,9 @@ class Game():
         self.chat_window.update()
 
         self.opponent.set_position([-1, -1])
+        # AI-opponent will start in the run() after all notes are shown
         if (self.ai_opponent_enabled):
             self.opponent.set_position(self.player.currentPosition)
-            self.__start_ai_opponent()
         else:
             system_message = 'In dieser Runde ist der KI-Gegner ausgeschaltet. ' \
                              'Starte eine neue mit \"/newgame\", um dies zu ändern :)'
@@ -621,6 +629,9 @@ class Game():
         self.__clear_queues()
         self._player_response_thread.join()
         self.__stop_ai_input_output()
+
+        # To be sure there's no rest messages from the session :)
+        self.__clear_queues()
 
         # Resetting the game
         self._gameHandler.reset_game(player= winner,
@@ -778,15 +789,15 @@ class Game():
         # to answer to both players' inputs
         self.__restart_player_response_thread()
 
-        # Setting the AI-opponent client with a thread
-        # to imitate an opponent
-        if (self.ai_opponent_enabled):
-            self.__start_ai_opponent()
-        else:
+        # Notifying the player about the AI-opponent
+        system_message = 'Der KI-Gegner ist bereit.'
+        if (is_guide_required):
+            system_message += ' Er wartet bis die Anleitung beendet wird.'
+        if (not self.ai_opponent_enabled):
             self.opponent.set_position([-1, -1])
             system_message = 'In dieser Runde ist der KI-Gegner ausgeschaltet. ' \
                              'Starte eine neue mit \"/newgame\", um dies zu ändern :)'
-            self.opponent_chat_queue.put({'MESSAGE': [system_message, 'System']})
+        self.opponent_chat_queue.put({'MESSAGE': [system_message, 'System']})
 
         # Clearing the chat
         self.chat_window.clear_chat()
