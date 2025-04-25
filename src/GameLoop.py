@@ -272,6 +272,15 @@ class Game():
             # Getting ChatGPT's response
             data = self._ai_response_queue.get(False)
 
+            # Showing it's content on the second chat screen
+            chatGPT_content = data.get("content")
+            role = data.get("role")
+            
+            message_dict = {"MESSAGE": [chatGPT_content, self.prompt[0]]}
+            if (role == "Error"):
+                message_dict["MESSAGE"][1] = "Error"
+            self.opponent_chat_queue.put(message_dict)
+
             # Processing it's movement vector
             mVector = data.get("mVector")
 
@@ -284,15 +293,6 @@ class Game():
                 self._maze_solution.pop(0)
 
             self.__apply_movement(self.opponent, mVector)
-
-            # and showing it's content on the second chat screen
-            chatGPT_content = data.get("content")
-            role = data.get("role")
-            
-            message_dict = {"MESSAGE": [chatGPT_content, self.prompt[0]]}
-            if (role == "Error"):
-                message_dict["MESSAGE"][1] = "Error"
-            self.opponent_chat_queue.put(message_dict)
 
             # Passing the answer's text as context for further AI-inputs
             # (onto __get_ai_input() running on _ai_input_thread)
