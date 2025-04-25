@@ -441,6 +441,12 @@ class Game():
             None : Doesn't return any value.
         """
         while True:
+            # Checking, if the opponent has finished the game earlier
+            if self._gameOver_event.is_set():
+                # and hiding the player
+                player.set_position([-1, -1])
+                break
+
             # Showing end screen, if finish was arrived
             if self._gameHandler.check_finish(player.currentPosition):
                 print(f"[Session ended]\n" +
