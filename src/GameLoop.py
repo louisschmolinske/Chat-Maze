@@ -605,12 +605,13 @@ class Game():
 
         self.opponent.set_position([-1, -1])
         # AI-opponent will start in the run() after all notes are shown
+        system_message = 'Der KI-Gegner ist bereit.'
         if (self.ai_opponent_enabled):
             self.opponent.set_position(self.player.currentPosition)
         else:
             system_message = 'In dieser Runde ist der KI-Gegner ausgeschaltet. ' \
                              'Starte eine neue mit \"/newgame\", um dies zu ändern :)'
-            self.opponent_chat_queue.put({'MESSAGE': [system_message, 'System']})
+        self.opponent_chat_queue.put({'MESSAGE': [system_message, 'System']})
 
 
     def _finish(self, winner : Player):
