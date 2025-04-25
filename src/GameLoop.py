@@ -244,7 +244,7 @@ class Game():
                 # Adding the rules' box after the guide is complete
                 if (len(self.chat_window.NOTES) == 1):
                     self._gameHandler.clear_char_hint()
-                    self.__update_game_stats(self._commandHandler.rules_note)
+                    self.__update_game_stats(maze_note= self._commandHandler.rules_note)
 
         # Final update to close maze window
         self.__update_game_stats()
@@ -526,17 +526,22 @@ class Game():
         mVector : list[int] - The movement vector of ChatGPT client's response
             that's related to the given player's instance.
         """
-                        
+
+        # If update was requested from AI-opponent (default),
+        # no hints should be provided
+        provide_char_hint = False
         # apply debuffs
         if mVector == [-1, -1]:
                 get_hint = player != self.opponent
                 self.__rough_request_debuff(player, get_hint)
+                # If update is requested from a player, show a char hint
+                provide_char_hint = player == self.player
         # or move the player accordingly
         elif mVector != [0,0]:
             self._gameHandler.clear_char_hint()
             self.__move_until_wall(player, mVector)
         
-        self.__update_game_stats()
+        self.__update_game_stats(provide_char_hint= provide_char_hint)
 
 
     def reset(self):
@@ -556,7 +561,7 @@ class Game():
         self.__stop_ai_input_output()
 
         self._gameHandler.reset_game(self.player)
-        self.__update_game_stats('CLEAR')
+        self.__update_game_stats(maze_note= 'CLEAR')
         self.opponent_chat_queue.put({'MESSAGE': ['CLEAR', 'System']})
         
         # gameStats will be additionally updated here
@@ -584,7 +589,7 @@ class Game():
         self.__restart_player_response_thread()
         self.__clear_queues()
 
-        self.__update_game_stats('CLEAR')
+        self.__update_game_stats(maze_note= 'CLEAR')
         self._maze_solution = self.maze[3].copy()
         self.opponent_chat_queue.put({'MESSAGE': ['CLEAR', 'System']})
 
@@ -625,7 +630,7 @@ class Game():
         self.opponent.set_position([-1, -1])
 
         # Removing all info boxes from MazeScreen
-        self.__update_game_stats('CLEAR')
+        self.__update_game_stats(maze_note= 'CLEAR')
         
         # Showing ending messages
         self._commandHandler.winner = winner.name
@@ -906,10 +911,15 @@ class Game():
         self.__update_game_stats()
 
     
-    def __update_game_stats(self, maze_note : list = None):
+    def __update_game_stats(self, maze_note : list = None, provide_char_hint : bool = False):
         """
-        Gets new gameStats[] with active(switched/rotated) maze\n
+        Gets new gameStats[] with active(switched/rotated) maze
         as well as debuff's infos.
+
+        provide_char_hint (bool):
+            A flag to indicate, whether a character's hint should be
+            provided for human player after a debuff has been applied.
+            (False by default).
 
         maze_note (list or str):
             A note to add to the MazeScreen bound to this game.
@@ -928,6 +938,7 @@ class Game():
             'PLAYER': self.player,
             'OPPONENT': self.opponent,
             'STATS': self._gameStats,
+            'HINT': provide_char_hint,
             'RUN': self.chat_window.is_quit,
             'NOTE': maze_note
         }

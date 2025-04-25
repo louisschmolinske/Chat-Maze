@@ -72,7 +72,8 @@ def display_maze(maze_data_queue : multiprocessing.Queue):
         # same with it's _gameStats
         maze_window.maze = data['STATS']['MAZE']
         maze_window.update_debuffs(data['STATS']['DEBUFFS'])
-        if (data['STATS']['DEBUFFS']['HINT'] != ''):
+        # Adding a char hint, if one should be provided
+        if (data['HINT']):
             maze_window.add_char_hint(data['STATS']['DEBUFFS']['HINT'])
 
         # Removing additional UI elements
