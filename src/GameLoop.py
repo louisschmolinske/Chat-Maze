@@ -559,8 +559,9 @@ class Game():
         self.__clear_queues()
         self._player_response_thread.join()
         self.__stop_ai_input_output()
-        self._ai_opponent_thread.join()
-        self._ai_opponent_thread = None
+        if (self._ai_opponent_thread != None):
+            self._ai_opponent_thread.join()
+            self._ai_opponent_thread = None
         self.__clear_queues()
 
         self._gameHandler.reset_game(self.player)
@@ -592,8 +593,9 @@ class Game():
             self._commandHandler.execute('__/start')
 
         self.__stop_ai_input_output()
-        self._ai_opponent_thread.join()
-        self._ai_opponent_thread = None
+        if (self._ai_opponent_thread != None):
+            self._ai_opponent_thread.join()
+            self._ai_opponent_thread = None
         self.__restart_player_response_thread()
         self.__clear_queues()
 
