@@ -51,7 +51,7 @@ def display_maze(maze_data_queue : multiprocessing.Queue):
 
     from MazeScreen import MazeScreen
 
-    maze_window = MazeScreen(4)
+    maze_window = MazeScreen(3)#(1)#(4)
 
     running = True
     while (running):

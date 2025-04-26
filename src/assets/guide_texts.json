@@ -12,7 +12,7 @@
         ],
         [
             "Alle andere dagegen auf der linken.",
-            [900, 200],
+            [-1, 200],
             35
         ]
     ],
@@ -26,12 +26,12 @@
     "CHARS": [
         [
             "Es gibt 6 unterschiedlichen Charaktere, die jeweils auf eigene besondere Weise angesprochen werden wollen.|Deine Herausforderung ist diese Ansprachen selber zu entdecken.",
-            [1000, -1],
+            [-1, -1],
             30
         ],
         [
             "Falls dem Charakter deine letzte Nachricht nicht gefallen hat, werden ab mittlerer Schwierigkeit Strafen angewendet.",
-            [450, 100],
+            [-1, -1],
             50
         ]
     ],
