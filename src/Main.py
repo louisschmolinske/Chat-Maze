@@ -51,7 +51,7 @@ def display_maze(maze_data_queue : multiprocessing.Queue):
 
     from MazeScreen import MazeScreen
 
-    maze_window = MazeScreen(4)
+    maze_window = MazeScreen(3)#(1)#(4)
 
     running = True
     while (running):
@@ -72,7 +72,8 @@ def display_maze(maze_data_queue : multiprocessing.Queue):
         # same with it's _gameStats
         maze_window.maze = data['STATS']['MAZE']
         maze_window.update_debuffs(data['STATS']['DEBUFFS'])
-        if (data['STATS']['DEBUFFS']['HINT'] != ''):
+        # Adding a char hint, if one should be provided
+        if (data['HINT']):
             maze_window.add_char_hint(data['STATS']['DEBUFFS']['HINT'])
 
         # Removing additional UI elements

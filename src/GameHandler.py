@@ -62,7 +62,8 @@ class GameHandler():
             "TEST"  :   [0, 1, 1],
             "EASY"  :   [1, 0, 0],
             "NORMAL":   [2, 1, 5],
-            "HARD"  :   [3, 3, 10]
+            # * Note: due to presentation's format no komplex/hard mazes will be included
+            "HARD"  :   [2, 3, 10]
             }
         
         self._DEBUFFS = {
@@ -336,11 +337,14 @@ class GameHandler():
             None : Doesn't return any value.
         """
 
-        # Flags to avoid unnecessary debuff clearance
-        isBlindnessExpired = self.appliedDebuffs["BLINDNESS"][0] == 1
-        isInvisExpired = self.appliedDebuffs["INVISIBILITY"] == 1
-        
+        # Differing between human and AI players
         player_index = 0 if player.name != 'AI_Solver.exe' else 1
+
+        # Flags to avoid unnecessary debuff clearance
+        isBlindnessExpired = self.appliedDebuffs["BLINDNESS"][player_index][0] == 1
+        isInvisExpired = self.appliedDebuffs["INVISIBILITY"][player_index] == 1
+        
+        # Reducing debuffs' durations
         self.appliedDebuffs["BLINDNESS"][player_index][0] = max(0, self.appliedDebuffs["BLINDNESS"][player_index][0] - 1)
         self.appliedDebuffs["INVISIBILITY"][player_index] = max(0, self.appliedDebuffs["INVISIBILITY"][player_index] - 1)
 
