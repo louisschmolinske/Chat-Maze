@@ -63,7 +63,7 @@ class GameHandler():
             "EASY"  :   [1, 0, 0],
             "NORMAL":   [2, 1, 5],
             # * Note: due to presentation's format no komplex/hard mazes will be included
-            "HARD"  :   [2, 3, 10]
+            "HARD"  :   [3, 3, 10]
             }
         
         self._DEBUFFS = {
@@ -122,6 +122,61 @@ class GameHandler():
     # Here are set _difficulty, prompt and maze upon given level selection
     # as well as player's name and position.    
     
+    def get_opponent_list(self):
+        """Provides a list of available opponents
+        grouped by their difficulties.
+
+        Returns:
+            dict[str : list[str]]: A dictionary with
+            key-value pairs as [difficulty : list[names]].
+        """
+
+        opponents = {}
+        for difficulty in self._PROMPT_LIBRARY.keys():
+            opponents[difficulty] = []
+            for opponent in difficulty.keys():
+                opponents[difficulty].append(opponent)
+        
+        opponents.pop("TEST")
+
+        return opponents
+    
+    def get_difficulties(self):
+        """Provides a list of available difficulties.
+
+        Returns:
+            dict[str : str]: A dictionary with key-value pairs
+            as [difficulty : "<amount of penalties> x <duration>"].
+        """
+
+        difficulties = {}
+        for difficulty in self._DIFFICULTY.keys():
+            difficulties[difficulty] = f"({self._DIFFICULTY[difficulty][1]} x " \
+                                        f"{self._DIFFICULTY[difficulty][2]})"
+        
+        difficulties.pop("TEST")
+
+        return difficulties
+    
+    def get_mazes(self):
+        """Provides a list of available mazes
+        grouped by their difficulties.
+
+        Returns:
+            dict[str : list[str]]: A dictionary with key-value pairs
+            as [difficulty : list[maze_presets]].
+        """
+
+        mazes = {}
+        for difficulty in self._DIFFICULTY.keys():
+            mazes[difficulty] = []
+            for i in range(3):
+                mazes.append(f"maze_{self._DIFFICULTY[difficulty][0]}.{i + 1}")
+
+        mazes.pop("TEST")
+        
+        return mazes
+
     def set_level(self, player: Player, level: str = "TEST"):
         """
         Sets difficulty to a given level, maze preset and ChatGPT prompt as well\n
