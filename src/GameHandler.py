@@ -122,7 +122,7 @@ class GameHandler():
     # Here are set _difficulty, prompt and maze upon given level selection
     # as well as player's name and position.    
     
-    def get_opponent_list(self):
+    def get_character_list(self):
         """Provides a list of available opponents
         grouped by their difficulties.
 
@@ -131,15 +131,15 @@ class GameHandler():
             key-value pairs as [difficulty : list[names]].
         """
 
-        opponents = {}
+        characters = {}
         for difficulty in self._PROMPT_LIBRARY.keys():
-            opponents[difficulty] = []
-            for opponent in difficulty.keys():
-                opponents[difficulty].append(opponent)
+            characters[difficulty] = []
+            for opponent in self._PROMPT_LIBRARY[difficulty].keys():
+                characters[difficulty].append(opponent)
         
-        opponents.pop("TEST")
+        characters.pop("TEST")
 
-        return opponents
+        return characters
     
     def get_difficulties(self):
         """Provides a list of available difficulties.
@@ -171,7 +171,7 @@ class GameHandler():
         for difficulty in self._DIFFICULTY.keys():
             mazes[difficulty] = []
             for i in range(3):
-                mazes.append(f"maze_{self._DIFFICULTY[difficulty][0]}.{i + 1}")
+                mazes[difficulty].append(f"maze_{self._DIFFICULTY[difficulty][0]}.{i + 1}")
 
         mazes.pop("TEST")
         
