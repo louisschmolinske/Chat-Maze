@@ -188,9 +188,7 @@ class Game():
         # self._ai_context_queue.put(last_chara_reply)
         
         # Initializing the first session
-        if(self.__choose_difficulty()):
-            self.__update_game_stats()
-            return
+        self.__choose_difficulty()
 
         running = not self.chat_window.is_quit
         while running:
@@ -658,112 +656,191 @@ class Game():
 
     def __choose_difficulty(self):
         """
-        Lets the user choose the next difficulty and start a new game
-        whether with a tutorial/AI-opponent or not.
-        The choice is given to GameHandler instance to receive
+        Lets the user choose the next difficulty, maze and character
+        and start a new game whether with a tutorial/AI-opponent or not.
+        The choices are given to GameHandler instance to receive
         a ChatGPT prompt and selected maze.
 
         Returns:
             None : Doesn't return any value.
         """
 
-        # Asking for a difficulty
-        # * Note: For better presentation experience only EASY mode will be set
-        self.chat_window.add_message('Tippe [E] um das Spiel zu starten',
-                                     'System')
-        level = ""
-        while level == "" and self.chat_window.is_quit == False:
-            self.chat_window.update()
-            
-            user_input = self.__get_user_input()
-            
-            # Drawing idle frame (maze)
-            self.__run_idle()
-            
-            if (user_input == ""):
-                continue
-            
-            if(self.chat_window.is_quit):
-                return self.chat_window.is_quit
-            
-            # Showing user's input and validating it
-            self.chat_window.add_message(user_input, 'You')
-            
-            is_command = self._commandHandler.execute(user_input)
-            if(is_command):
-                continue
-            
-            level = user_input.upper()
+        # Starting the Timer
+        self.startTimer()
 
-            # Starting the Timer
-            self.startTimer()
-            
-            if (level == 'E'):
-                level = 'EASY'
-                break
+        # Defining choices
+        characters = self._gameHandler.get_character_list()
+        mazes = self._gameHandler.get_mazes()
+        difficulties = self._gameHandler.get_difficulties()
 
-            self.chat_window.add_message('Bitte [E] drücken und dann [Enter] -_-',
-                                         'System')
-            level = ""
+        # Defining choice placeholder
+        user_choice = ''
 
-        print(f'Difficulty: <{level}>')
+        # Asking for the newbies' preset
+        is_newbie = False
+        request_message = ['Hi, spielst du Chat Maze zum ersten Mal?|' \
+                           '[J]a / [N]ein',
+                           'System']
+        user_choice = self.__get_user_choice(request_message)
 
-        # Asking for a tutorial
-        self.chat_window.add_message('Willst du eine kurze Anleitung anschauen?|[J]a / [N]ein',
-                                     'System')
-        guide = ''
-        while guide == '' :
-            self.chat_window.update()
-            guide = self.__get_user_input()
-            
-            is_command = self._commandHandler.execute(guide)
-            if(is_command):
-                guide = ''
-                
-            if(self.chat_window.is_quit):
-                return self.chat_window.is_quit
-            
-            # Drawing idle frame (maze)
-            self.__run_idle()
-        # Showing user's input and processing it
-        self.chat_window.add_message(guide, 'You')
-        self.chat_window.update()
+        is_newbie = user_choice == 'J'
+        if (is_newbie):
+            difficulty = 'EASY'
+            maze = random.choice(mazes['EASY'])
+            opponent = random.choice(characters['EASY'])
+            guide = True
 
-        is_guide_required = guide[0].upper() == 'J'
-        print(f'Guide required: <{is_guide_required}>')
+        print(f'[Choice]: Newbie\'s preset - <{is_newbie}>')
 
-        # Asking for the AI-opponent
+        # TODO: Asking for difficulty
+        difficulty = ''
+        request_message = ['Welches Maze möchtest du spielen?|' \
+                           '<options>',
+                           'System']
+        choices = []
+        translate = lambda i: i
+        denial_message = ['Bitte eine [Nummer] wählen und dann [Enter] -_-',
+                          'System']
+        difficulty = self.__get_user_choice(request_message, choices, translate, denial_message)
+        print(f'[Choice]: Difficulty - <{difficulty}>')
+
+        # TODO: Asking for maze
+        maze = ''
+        request_message = ['Welchen Charakter willst du begleiten?|' \
+                           '<options>',
+                           'System']
+        choices = []
+        translate = lambda i: i
+        # Denial message is the same as the previous
+        maze = self.__get_user_choice(request_message, choices, translate, denial_message)
+        print(f'[Choice]: Maze - <{maze}>')
+
+        # TODO: Asking for character
+        character = ''
+        request_message = ['Welchen Charakter willst du begleiten?|' \
+                           '<options>',
+                           'System']
+        choices = []
+        translate = lambda i: i
+        # Denial message is the same as the previous
+        character = self.__get_user_choice(request_message, choices, translate, denial_message)
+        print(f'[Choice]: Character - <{character}>')
+
+        # Control check before setting up
+        if (self.chat_window.is_quit
+            or len(maze) < 10 or not(difficulty in difficulties)):
+            return
+
+        # Asking for AI-opponent excluding HARD diffs & mazes
         self.ai_opponent_enabled = False
-        if (level != 'HARD'):
-            self.chat_window.add_message('Willst du gegen einen KI spielen?|[J]a / [N]ein',
-                                        'System')
-            ai_opponent = ''
-            while ai_opponent == '' :
-                self.chat_window.update()
-                ai_opponent = self.__get_user_input()
-                
-                is_command = self._commandHandler.execute(ai_opponent)
-                if(is_command):
-                    ai_opponent = ''
-                    
-                if(self.chat_window.is_quit):
-                    return self.chat_window.is_quit
-                
-                # Drawing idle frame (maze)
-                self.__run_idle()
-            # Showing user's input and processing it
-            self.chat_window.add_message(ai_opponent, 'You')
-            self.chat_window.update()
+        if (difficulty != 'HARD' and maze[5] != '3'):
+            request_message = ['Willst du gegen einen KI spielen?|' \
+                               '[J]a / [N]ein',
+                               'System']
+            user_choice = self.__get_user_choice(request_message)
+            self.ai_opponent_enabled = user_choice == 'J'
 
-            self.ai_opponent_enabled = ai_opponent[0].upper() == 'J'
         print(f"AI-opponent enabled: <{self.ai_opponent_enabled}>")
 
+        # Asking for a tutorial
+        is_guide_required = False
+        request_message = ['Willst du eine kurze Anleitung anschauen?|' \
+                           '[J]a / [N]ein',
+                           'System']
+        user_choice = self.__get_user_choice(request_message)
+        
+        is_guide_required = user_choice == 'J'
+        print(f'Guide required: <{is_guide_required}>')
+    
+
+    def __get_user_choice(self, request_message : list[str],
+                          choices : list[str] = None,
+                          translate : callable = None,
+                          denial_message : list[str] = None):
+        """
+        Lets the user to choose an option from the <choices> list.
+        A simple yes / no request is set by default
+        (request_message is always required).
+
+        Args:
+            request_message (list[str]): The message to guide the user
+                constructed as ['message_text', 'author'].
+            choices (list[str], optional): The list of options to choose from.
+                (None by default).
+            translate (callable, optional): A function to turn keyboard inputs
+                into valid values to easily compare with choice's options.
+                (None by default).
+            denial_message (list[str], optional): The message to show
+                to the user in case of bad input.
+                (None by default).
+
+        Returns:
+            Any: The chosen option from choices' list.
+        """
+        
+        # Default choice parameters for simple requests
+        default_choices = ['J', 'N']
+        default_translate = lambda i: i[0].upper() if len(i) >= 1 else ''
+        default_denial_message = ['Bitte [J] oder [N] drücken und dann [Enter] -_-',
+                                  'System']
+        
+        # If no parameters were provided, set the default ones
+        choices = default_choices if choices is None else choices
+        translate = default_translate if translate is None else translate
+        denial_message = default_denial_message if denial_message is None else denial_message
+
+        self.chat_window.add_message(message_text= request_message[0],
+                                     author= request_message[1])
+        
+        user_input = ''
+        choice = ''
+        while (choice == '' and not self.chat_window.is_quit):
+            self.chat_window.update()
+            user_input = self.__get_user_input()
+
+            # Drawing idle frame (maze)
+            self.__run_idle()
+
+            if (user_input == ''):
+                continue
+            if (self.chat_window.is_quit):
+                return
+            
+            self.chat_window.add_message(user_input, 'You')
+
+            is_command = self._commandHandler.execute(user_input)
+            if (is_command):
+                print(f'[Command]: {user_input}')
+                continue
+            
+            # Transforming the input into option and validating it
+            choice = translate(user_input)
+            if (not choice in choices):
+                self.chat_window.add_message(message_text= denial_message[0],
+                                             author= denial_message[1])
+                choice = ''
+
+        return choice
+
+
+    def __set_up_session(self, difficulty, maze):
         # Stopping idle animation
         self.__stop_idle()
         # Setting the session
-        self._gameHandler.set_level(self.player, level)
+        self._gameHandler.set_level(self.player, difficulty)
         self.opponent.set_position(self.player.currentPosition)
 
+        # Preparing the game
+        self.__update_game_stats()
+        self.prompt = self._gameHandler.prompt
+        self._maze_solution = self.maze[3].copy()
+
+        # Setting the ChatGPT client with a thread
+        # to answer to both players' inputs
+        self.__restart_player_response_thread()
+
+
+    def __show_start_messages(self, is_guide_required):
         # Showing session's info to the user
         self.chat_window.add_message(f'Lade das Maze: {self._gameHandler._startMazePreset}', 'System')
         self.chat_window.update()
@@ -782,15 +859,6 @@ class Game():
         self.chat_window.add_message(good_luck_message, 'System')
         self.chat_window.update()
         time.sleep(2)
-
-        # Preparing the game
-        self.__update_game_stats()
-        self.prompt = self._gameHandler.prompt
-        self._maze_solution = self.maze[3].copy()
-
-        # Setting the ChatGPT client with a thread
-        # to answer to both players' inputs
-        self.__restart_player_response_thread()
 
         # Notifying the player about the AI-opponent
         system_message = 'Der KI-Gegner ist bereit.'
