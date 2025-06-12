@@ -876,12 +876,12 @@ class Game():
 
         # Showing session's info to the user
         self.chat_window.add_message(f'Lade das Maze: ' \
-                                     '{self._gameHandler._startMazePreset}',
+                                     f'{self._gameHandler._startMazePreset}',
                                      'System')
         self.chat_window.update()
         time.sleep(2)
         self.chat_window.add_message(f'In dieser Runde spielst du mit: ' \
-                                     '{self.player.name}',
+                                     f'{self.player.name}',
                                      'System')
         self.chat_window.update()
         time.sleep(3)
