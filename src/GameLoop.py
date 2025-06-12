@@ -201,7 +201,9 @@ class Game():
             if (player_input != ""):
                 # Displaying it
                 print(f"[Interaction]\nPayer: {player_input}")
-                self.chat_window.add_message(player_input, 'You')
+                # Exclude printing shortcuts after finishing
+                if (not self._gameHandler.isGameOver):
+                    self.chat_window.add_message(player_input, 'You')
                 
                 # Trying to execute it
                 is_command = self._commandHandler.execute(player_input)
