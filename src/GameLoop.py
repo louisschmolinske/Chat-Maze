@@ -189,8 +189,9 @@ class Game():
         
         # Initializing the first session
         options = self.__choose_difficulty()
-        self.__set_up_session(options['DIFFICULTY'], options['MAZE'], options['CHARACTER'])
-        self.__show_start_messages(options['GUIDE'])
+        if (options != None):
+            self.__set_up_session(options['DIFFICULTY'], options['MAZE'], options['CHARACTER'])
+            self.__show_start_messages(options['GUIDE'])
 
         running = not self.chat_window.is_quit
         while running:
@@ -575,8 +576,9 @@ class Game():
         # gameStats will be additionally updated here
         self._gameOver_event.clear()
         options = self.__choose_difficulty()
-        self.__set_up_session(options['DIFFICULTY'], options['MAZE'], options['CHARACTER'])
-        self.__show_start_messages(options['GUIDE'])
+        if (options != None):
+            self.__set_up_session(options['DIFFICULTY'], options['MAZE'], options['CHARACTER'])
+            self.__show_start_messages(options['GUIDE'])
         
         
     def restart(self):
@@ -743,7 +745,7 @@ class Game():
         # Control check before setting up
         if (self.chat_window.is_quit
             or len(options['MAZE']) < 8 or not(options['DIFFICULTY'] in difficulties)):
-            print(f'[Error]\nFailed to set up the session:' \
+            print(f'[Error]\nFailed to set up the session: ' \
                   f'Difficulty: {options['DIFFICULTY']} | Maze: {options['MAZE']} | Character: {options['CHARACTER']}')
             return
 
@@ -791,7 +793,8 @@ class Game():
                 (None by default).
 
         Returns:
-            Any: The chosen option from choices' dictionary.
+            Any: The chosen option from choices' dictionary
+            or None if program was interrupted.
         """
         
         # Default choice parameters for simple requests
@@ -819,8 +822,6 @@ class Game():
 
             if (user_input == ''):
                 continue
-            if (self.chat_window.is_quit):
-                return
             
             self.chat_window.add_message(user_input, 'You')
 
@@ -837,7 +838,7 @@ class Game():
                                              author= denial_message[1])
                 choice = ''
 
-        return choices[choice]
+        return choices[choice] if not self.chat_window.is_quit else None
 
 
     def __set_up_session(self, difficulty : str, maze : str, character : str):

@@ -179,7 +179,7 @@ class GameHandler():
         return mazes
 
     def set_level(self, player : Player,
-                  difficulty : str = "TEST",
+                  difficulty : str = None,
                   maze : str = None,
                   character : str = None):
         """
@@ -191,7 +191,7 @@ class GameHandler():
         ----------
             player : Player
                 An instance of a player to configure.
-            difficulty : str = "TEST"
+            difficulty : str = None
                 The chosen difficulty to set GameHandler class to.
             maze : str = None
                 The name of the chosen maze preset. If None is passed,
@@ -204,6 +204,7 @@ class GameHandler():
             None : Doesn't return any value.
         """
 
+        difficulty = difficulty if difficulty != None else "TEST"
         self._difficulty = self._DIFFICULTY[difficulty]
         print(f"[Setup]\nSelected difficulty: {difficulty}")
         
