@@ -96,17 +96,20 @@ class Screen():
                  line : str,
                  pos : tuple[int],
                  line_len : int,
-                 show_close_hint : bool = True):
+                 show_close_hint : bool = True,
+                 close_hint : str = 'Beliebige [Taste] um fortzufahren'):
         """
         Saves a note to show at the given point.
 
         Args:
             note_id (str) : The id of a note.
             line (str): The text to save.
-            pos (tuple[int]): The center point of the text.
-            line_len (int): The amount of chars in a single line.
+            pos (tuple[int]) : The center point of the text.
+            line_len (int) : The amount of chars in a single line.
             show_close_hint (bool): A flag to add a "Click-To-Continue" line.
                 (True by default).
+            close_hint (str) : The line that guides the user to close the notification.
+                ('Beliebige [Taste] um fortzufahren' by default).
         """
 
         self._is_notified = True
@@ -136,7 +139,7 @@ class Screen():
 
         # Adding the finish line with a hint to close the notification's window
         if (show_close_hint):
-            end_line = self.base_font.render('[Leertaste] um fortzufahren',
+            end_line = self.base_font.render(close_hint,
                                             True,
                                             self.DEFAULT_TEXT_COLOR)
             

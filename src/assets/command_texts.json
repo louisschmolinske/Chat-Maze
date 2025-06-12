@@ -16,6 +16,6 @@
   },
   "welcome_text": "Yahoo, Willkommen im Chat Maze, das Spiel, wo du einer KI-Figur helfen musst, aus einem dunklen Labyrinth rauszukommen. Klingt zwar einfach aber jede Figur (genauso wie Menschen) kann gleiche Anweisung unterschiedlich verstehen. Schaffst du, die nächste Figur zum Ziel zu führen?",
   "start_text": "Cool :)|Versuch mal jetzt deiner Figur zu sagen, in welcher Richtung sie laufen muss. Alle Figuren sehen in der Dunkelheit nur eine Zelle vor sich, sie laufen deshalb bis ans Ende der Wand.|Falls du weiterhin Hilfe brauchst, versuche es mit '/commands'.",
-  "end_text_win": "Glückwunsch!\\OwO/ Du hast es geschafft!|Du kannst sicher ein anderes Labyrinth versuchen (mit /newgame) oder dieses nochmal bestehen (mit /restart)",
-  "end_text_lost": "Das Spiel ist vorbei! (T_T) Du hast alles versucht, aber diesmal war die KI einen Schritt vorraus. Glaubst du, dass du es beim nächsten Mal schaffst? (/restart) um das Level nochmal zu spielen oder mit (/newgame) andere Labyrinthe ausprobieren."
+  "end_text_win": "Glückwunsch!\\OwO/ Du hast es geschafft!|Du kannst sicher ein anderes Labyrinth versuchen oder dieses nochmal bestehen.",
+  "end_text_lost": "Das Spiel ist vorbei! (T_T) Du hast alles versucht, aber diesmal war die KI einen Schritt vorraus. Glaubst du, dass du es beim nächsten Mal schaffst? Du kannst dieses Level nochmal versuchen oder andere Labyrinthe ausprobieren."
 }

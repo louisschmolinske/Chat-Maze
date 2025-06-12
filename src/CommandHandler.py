@@ -162,10 +162,14 @@ class Command():
             finish_message = "********************************************" \
                             "*               --Game Over--              *" \
                             "********************************************|" + self.end_txt_lost
-        self.game.chat_window.add_note(note_id= 0,
+        self.game.chat_window.add_note(note_id= 'FINISH',
                                        line= finish_message,
                                        pos= [-1, -1],
-                                       line_len= -1)
+                                       line_len= -1,
+                                       show_close_hint = True,
+                                       close_hint =
+                                       '[R]estart - wiederholen    ' \
+                                       '[N]ew game - neues Spiel')
     
     def __quack(self):
         self.game.chat_window.add_message(self.quack_txt, "System")
