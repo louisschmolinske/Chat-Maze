@@ -689,46 +689,59 @@ class Game():
             maze = random.choice(mazes['EASY'])
             opponent = random.choice(characters['EASY'])
             guide = True
+        print(f'[Choice]\nNewbie\'s preset - <{is_newbie}>')
 
-        print(f'[Choice]: Newbie\'s preset - <{is_newbie}>')
-
-        # TODO: Asking for difficulty
+        # Asking for difficulty
         difficulty = ''
-        request_message = ['Welches Maze möchtest du spielen?|' \
-                           '<options>',
+        request_message = ['Welchen Schwierigkeitsgrad möchtest du spielen?|',
                            'System']
-        choices = []
+        choices = {}
+        for diff in difficulties:
+            request_message[0] += f'[{diff[0]}]' + diff[1:] + ' / '
+            choices[diff[0].upper()] = diff
+        denial_message = ['Bitte einen [Buchstaben] wählen und dann [Enter] -_-',
+                          'System']
+        difficulty = self.__get_user_choice(request_message, choices, None, denial_message)
+        print(f'[Choice]\nDifficulty - <{difficulty}>')
+
+        # Asking for maze
+        maze = ''
+        request_message = ['Welches Maze möchtest du erkunden?|',
+                           'System']
+        choices = {}
+        for diff in mazes.keys():
+            request_message[0] += f'{diff.upper()}:|'
+            for i in range(len(mazes[diff])):
+                request_message[0] += f'[{len(choices) + 1}]' + mazes[diff][i] + '|'
+                choices[f'{len(choices.keys()) + 1}'] = mazes[diff][i]
+        # This won't change the input, so that user has to enter a given option exactly
         translate = lambda i: i
         denial_message = ['Bitte eine [Nummer] wählen und dann [Enter] -_-',
                           'System']
-        difficulty = self.__get_user_choice(request_message, choices, translate, denial_message)
-        print(f'[Choice]: Difficulty - <{difficulty}>')
-
-        # TODO: Asking for maze
-        maze = ''
-        request_message = ['Welchen Charakter willst du begleiten?|' \
-                           '<options>',
-                           'System']
-        choices = []
-        translate = lambda i: i
-        # Denial message is the same as the previous
         maze = self.__get_user_choice(request_message, choices, translate, denial_message)
-        print(f'[Choice]: Maze - <{maze}>')
+        print(f'[Choice]\nMaze - <{maze}>')
 
-        # TODO: Asking for character
+        # Asking for character
         character = ''
-        request_message = ['Welchen Charakter willst du begleiten?|' \
-                           '<options>',
+        request_message = ['Welchen Charakter willst du begleiten?|',
                            'System']
-        choices = []
+        choices = {}
+        for diff in characters.keys():
+            request_message[0] += f'{diff.upper()}:|'
+            for i in range(len(characters[diff])):
+                request_message[0] += f'[{len(choices) + 1}]' + characters[diff][i] + '|'
+                choices[f'{len(choices.keys()) + 1}'] = characters[diff][i]
+        # This won't change the input, so that user has to enter a given option exactly
         translate = lambda i: i
         # Denial message is the same as the previous
         character = self.__get_user_choice(request_message, choices, translate, denial_message)
-        print(f'[Choice]: Character - <{character}>')
+        print(f'[Choice]\nCharacter - <{character}>')
 
         # Control check before setting up
         if (self.chat_window.is_quit
-            or len(maze) < 10 or not(difficulty in difficulties)):
+            or len(maze) < 8 or not(difficulty in difficulties)):
+            print(f'[Error]\nFailed to set up the session:' \
+                  f'Difficulty: {difficulty} | Maze: {maze} | Character: {character}')
             return
 
         # Asking for AI-opponent excluding HARD diffs & mazes
@@ -738,7 +751,7 @@ class Game():
                                '[J]a / [N]ein',
                                'System']
             user_choice = self.__get_user_choice(request_message)
-            self.ai_opponent_enabled = user_choice == 'J'
+            self.ai_opponent_enabled = user_choice == 'Ja'
 
         print(f"AI-opponent enabled: <{self.ai_opponent_enabled}>")
 
@@ -749,12 +762,12 @@ class Game():
                            'System']
         user_choice = self.__get_user_choice(request_message)
         
-        is_guide_required = user_choice == 'J'
+        is_guide_required = user_choice == 'Ja'
         print(f'Guide required: <{is_guide_required}>')
     
 
     def __get_user_choice(self, request_message : list[str],
-                          choices : list[str] = None,
+                          choices : dict[str : any] = None,
                           translate : callable = None,
                           denial_message : list[str] = None):
         """
@@ -765,8 +778,8 @@ class Game():
         Args:
             request_message (list[str]): The message to guide the user
                 constructed as ['message_text', 'author'].
-            choices (list[str], optional): The list of options to choose from.
-                (None by default).
+            choices (dict[str : any], optional): The dictionary of [options : value]
+                to choose from. (None by default).
             translate (callable, optional): A function to turn keyboard inputs
                 into valid values to easily compare with choice's options.
                 (None by default).
@@ -775,11 +788,11 @@ class Game():
                 (None by default).
 
         Returns:
-            Any: The chosen option from choices' list.
+            Any: The chosen option from choices' dictionary.
         """
         
         # Default choice parameters for simple requests
-        default_choices = ['J', 'N']
+        default_choices = {'J': 'Ja', 'N': 'Nein'}
         default_translate = lambda i: i[0].upper() if len(i) >= 1 else ''
         default_denial_message = ['Bitte [J] oder [N] drücken und dann [Enter] -_-',
                                   'System']
@@ -810,17 +823,18 @@ class Game():
 
             is_command = self._commandHandler.execute(user_input)
             if (is_command):
-                print(f'[Command]: {user_input}')
+                print(f'[Command]\n{user_input}')
                 continue
-            
+                        
             # Transforming the input into option and validating it
             choice = translate(user_input)
-            if (not choice in choices):
+            print(f'[Interaction]\nPlayer: {user_input} -> choice: {choice}')
+            if (not choice in choices.keys()):
                 self.chat_window.add_message(message_text= denial_message[0],
                                              author= denial_message[1])
                 choice = ''
 
-        return choice
+        return choices[choice]
 
 
     def __set_up_session(self, difficulty, maze):
