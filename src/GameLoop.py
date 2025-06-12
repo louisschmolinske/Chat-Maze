@@ -587,10 +587,7 @@ class Game():
         self.__stop_idle()
         self._gameOver_event.set()
         self._gameHandler.restart_game(self.player)
-        if (self._commandHandler.is_guide_required):
-            self._commandHandler.load_notes(load_messages= True)
-        else:
-            self._commandHandler.execute('__/start')
+        self._commandHandler.execute('__/start')
 
         self.__stop_ai_input_output()
         if (self._ai_opponent_thread != None):
