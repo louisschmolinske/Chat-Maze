@@ -188,7 +188,9 @@ class Game():
         # self._ai_context_queue.put(last_chara_reply)
         
         # Initializing the first session
-        self.__choose_difficulty()
+        options = self.__choose_difficulty()
+        self.__set_up_session(options['DIFFICULTY'], options['MAZE'], options['CHARACTER'])
+        self.__show_start_messages(options['GUIDE'])
 
         running = not self.chat_window.is_quit
         while running:
@@ -572,7 +574,9 @@ class Game():
 
         # gameStats will be additionally updated here
         self._gameOver_event.clear()
-        self.__choose_difficulty()
+        options = self.__choose_difficulty()
+        self.__set_up_session(options['DIFFICULTY'], options['MAZE'], options['CHARACTER'])
+        self.__show_start_messages(options['GUIDE'])
         
         
     def restart(self):
@@ -662,7 +666,7 @@ class Game():
         a ChatGPT prompt and selected maze.
 
         Returns:
-            None : Doesn't return any value.
+            dict[str : any] : The dictionary with chosen options.
         """
 
         # Starting the Timer
@@ -673,26 +677,27 @@ class Game():
         mazes = self._gameHandler.get_mazes()
         difficulties = self._gameHandler.get_difficulties()
 
-        # Defining choice placeholder
+        # Defining choice placeholder and default (newbies') options
         user_choice = ''
+        options = {
+            'DIFFICULTY': 'EASY',
+            'MAZE': random.choice(mazes['EASY']),
+            'CHARACTER': random.choice(characters['EASY']),
+            'GUIDE': True
+        }
 
         # Asking for the newbies' preset
-        is_newbie = False
         request_message = ['Hi, spielst du Chat Maze zum ersten Mal?|' \
                            '[J]a / [N]ein',
                            'System']
         user_choice = self.__get_user_choice(request_message)
 
-        is_newbie = user_choice == 'J'
+        is_newbie = user_choice == 'Ja'
         if (is_newbie):
-            difficulty = 'EASY'
-            maze = random.choice(mazes['EASY'])
-            opponent = random.choice(characters['EASY'])
-            guide = True
-        print(f'[Choice]\nNewbie\'s preset - <{is_newbie}>')
+            print(f'[Choice]\nNewbie\'s preset - <{is_newbie}>')
+            return options
 
         # Asking for difficulty
-        difficulty = ''
         request_message = ['Welchen Schwierigkeitsgrad möchtest du spielen?|',
                            'System']
         choices = {}
@@ -701,11 +706,10 @@ class Game():
             choices[diff[0].upper()] = diff
         denial_message = ['Bitte einen [Buchstaben] wählen und dann [Enter] -_-',
                           'System']
-        difficulty = self.__get_user_choice(request_message, choices, None, denial_message)
-        print(f'[Choice]\nDifficulty - <{difficulty}>')
+        options['DIFFICULTY'] = self.__get_user_choice(request_message, choices, None, denial_message)
+        print(f'[Choice]\nDifficulty - <{options['DIFFICULTY']}>')
 
         # Asking for maze
-        maze = ''
         request_message = ['Welches Maze möchtest du erkunden?|',
                            'System']
         choices = {}
@@ -718,11 +722,10 @@ class Game():
         translate = lambda i: i
         denial_message = ['Bitte eine [Nummer] wählen und dann [Enter] -_-',
                           'System']
-        maze = self.__get_user_choice(request_message, choices, translate, denial_message)
-        print(f'[Choice]\nMaze - <{maze}>')
+        options['MAZE'] = self.__get_user_choice(request_message, choices, translate, denial_message)
+        print(f'[Choice]\nMaze - <{options['MAZE']}>')
 
         # Asking for character
-        character = ''
         request_message = ['Welchen Charakter willst du begleiten?|',
                            'System']
         choices = {}
@@ -734,19 +737,19 @@ class Game():
         # This won't change the input, so that user has to enter a given option exactly
         translate = lambda i: i
         # Denial message is the same as the previous
-        character = self.__get_user_choice(request_message, choices, translate, denial_message)
-        print(f'[Choice]\nCharacter - <{character}>')
+        options['CHARACTER'] = self.__get_user_choice(request_message, choices, translate, denial_message)
+        print(f'[Choice]\nCharacter - <{options['CHARACTER']}>')
 
         # Control check before setting up
         if (self.chat_window.is_quit
-            or len(maze) < 8 or not(difficulty in difficulties)):
+            or len(options['MAZE']) < 8 or not(options['DIFFICULTY'] in difficulties)):
             print(f'[Error]\nFailed to set up the session:' \
-                  f'Difficulty: {difficulty} | Maze: {maze} | Character: {character}')
+                  f'Difficulty: {options['DIFFICULTY']} | Maze: {options['MAZE']} | Character: {options['CHARACTER']}')
             return
 
         # Asking for AI-opponent excluding HARD diffs & mazes
         self.ai_opponent_enabled = False
-        if (difficulty != 'HARD' and maze[5] != '3'):
+        if (options['DIFFICULTY'] != 'HARD' and options['MAZE'][5] != '3'):
             request_message = ['Willst du gegen einen KI spielen?|' \
                                '[J]a / [N]ein',
                                'System']
@@ -756,18 +759,15 @@ class Game():
         print(f"[Choice]\nAI-opponent enabled: <{self.ai_opponent_enabled}>")
 
         # Asking for a tutorial
-        is_guide_required = False
         request_message = ['Willst du eine kurze Anleitung anschauen?|' \
                            '[J]a / [N]ein',
                            'System']
         user_choice = self.__get_user_choice(request_message)
         
-        is_guide_required = user_choice == 'Ja'
-        print(f'[Choice]\nGuide required: <{is_guide_required}>')
+        options['GUIDE'] = user_choice == 'Ja'
+        print(f'[Choice]\nGuide required: <{options['GUIDE']}>')
 
-        self.__set_up_session(difficulty, maze, character)
-        self.__show_start_messages(is_guide_required)
-    
+        return options
 
     def __get_user_choice(self, request_message : list[str],
                           choices : dict[str : any] = None,
