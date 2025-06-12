@@ -138,6 +138,7 @@ class GameHandler():
                 characters[difficulty].append(opponent)
         
         characters.pop("TEST")
+        characters.pop("AI_PROMPTS")
 
         return characters
     
