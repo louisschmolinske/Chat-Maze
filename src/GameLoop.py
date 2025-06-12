@@ -716,7 +716,7 @@ class Game():
         for diff in mazes.keys():
             request_message[0] += f'{diff.upper()}:|'
             for i in range(len(mazes[diff])):
-                request_message[0] += f'[{len(choices) + 1}]' + mazes[diff][i] + '|'
+                request_message[0] += f'[{len(choices) + 1}] ' + mazes[diff][i] + '|'
                 choices[f'{len(choices.keys()) + 1}'] = mazes[diff][i]
         # This won't change the input, so that user has to enter a given option exactly
         translate = lambda i: i
@@ -732,7 +732,7 @@ class Game():
         for diff in characters.keys():
             request_message[0] += f'{diff.upper()}:|'
             for i in range(len(characters[diff])):
-                request_message[0] += f'[{len(choices) + 1}]' + characters[diff][i] + '|'
+                request_message[0] += f'[{len(choices) + 1}] ' + characters[diff][i] + '|'
                 choices[f'{len(choices.keys()) + 1}'] = characters[diff][i]
         # This won't change the input, so that user has to enter a given option exactly
         translate = lambda i: i
