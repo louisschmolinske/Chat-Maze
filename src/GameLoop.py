@@ -753,7 +753,7 @@ class Game():
             user_choice = self.__get_user_choice(request_message)
             self.ai_opponent_enabled = user_choice == 'Ja'
 
-        print(f"AI-opponent enabled: <{self.ai_opponent_enabled}>")
+        print(f"[Choice]\nAI-opponent enabled: <{self.ai_opponent_enabled}>")
 
         # Asking for a tutorial
         is_guide_required = False
@@ -763,7 +763,10 @@ class Game():
         user_choice = self.__get_user_choice(request_message)
         
         is_guide_required = user_choice == 'Ja'
-        print(f'Guide required: <{is_guide_required}>')
+        print(f'[Choice]\nGuide required: <{is_guide_required}>')
+
+        self.__set_up_session(difficulty, maze, character)
+        self.__show_start_messages(is_guide_required)
     
 
     def __get_user_choice(self, request_message : list[str],
@@ -837,11 +840,20 @@ class Game():
         return choices[choice]
 
 
-    def __set_up_session(self, difficulty, maze):
+    def __set_up_session(self, difficulty : str, maze : str, character : str):
+        """
+        Applies given options to the current session.
+
+        Args:
+            difficulty (str): The chosen difficulty.
+            maze (str): The chosen maze.
+            character (str): The name of the chosen character.
+        """
+
         # Stopping idle animation
         self.__stop_idle()
         # Setting the session
-        self._gameHandler.set_level(self.player, difficulty)
+        self._gameHandler.set_level(self.player, difficulty, maze, character)
         self.opponent.set_position(self.player.currentPosition)
 
         # Preparing the game
@@ -854,12 +866,23 @@ class Game():
         self.__restart_player_response_thread()
 
 
-    def __show_start_messages(self, is_guide_required):
+    def __show_start_messages(self, is_guide_required : bool):
+        """
+        Displays session's information and guide messages if requested.
+
+        Args:
+            is_guide_required (bool): A flag to show the tutorial.
+        """
+
         # Showing session's info to the user
-        self.chat_window.add_message(f'Lade das Maze: {self._gameHandler._startMazePreset}', 'System')
+        self.chat_window.add_message(f'Lade das Maze: ' \
+                                     '{self._gameHandler._startMazePreset}',
+                                     'System')
         self.chat_window.update()
         time.sleep(2)
-        self.chat_window.add_message(f'In dieser Runde spielst du mit: {self.player.name}', 'System')
+        self.chat_window.add_message(f'In dieser Runde spielst du mit: ' \
+                                     '{self.player.name}',
+                                     'System')
         self.chat_window.update()
         time.sleep(3)
 

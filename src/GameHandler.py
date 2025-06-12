@@ -177,57 +177,90 @@ class GameHandler():
         
         return mazes
 
-    def set_level(self, player: Player, level: str = "TEST"):
+    def set_level(self, player : Player,
+                  difficulty : str = "TEST",
+                  maze : str = None,
+                  character : str = None):
         """
-        Sets difficulty to a given level, maze preset and ChatGPT prompt as well\n
+        Sets the next session with a given difficulty,
+        maze preset and ChatGPT prompt as well
         as configures the player according to selections.
         
         Parameters
         ----------
             player : Player
                 An instance of a player to configure.
-            level : str = "TEST"
+            difficulty : str = "TEST"
                 The chosen difficulty to set GameHandler class to.
+            maze : str = None
+                The name of the chosen maze preset. If None is passed,
+                a random one will be set.
+            character : str = None
+                The name of the chosen character. If None is passed,
+                a random one will be set.
         
         Returns:
             None : Doesn't return any value.
         """
-        self._difficulty = self._DIFFICULTY[level]
-    
-        print(f"Selected difficulty: {level}")
-        
-        self.__set_random_maze(level)
-        self.__set_random_prompt(level)
 
+        self._difficulty = self._DIFFICULTY[difficulty]
+        print(f"[Setup]\nSelected difficulty: {difficulty}")
+        
+        # Setting the maze
+        preset = f'{maze}.0'
+        if (maze == None):
+            presetList = [1, 2, 3] if difficulty != "TEST" else [1]
+            preset = f"maze_{self._difficulty[0]}.{random.choice(presetList)}.0"
+        self.__set_maze(preset)
+
+        # Setting the prompts
+        key = character
+        if (character == None):
+            keyList = list(self._PROMPT_LIBRARY[difficulty].keys())
+            key = random.choice(keyList)
+        self.__set_prompt(key)
+
+        # Adjusting the player's instance
         player.change_name(self.prompt[0])
         player.set_position(self.maze[1])
         
         self.isGameOver = False
     
-    def __set_random_maze(self, level: str = "TEST"):
-        presetList = [1, 2, 3] if level != "TEST" else [1]
-        preset = f"maze_{self._difficulty[0]}.{random.choice(presetList)}.0"
-        
+    def __set_maze(self, preset : str):
+        """
+        Sets a maze with given preset.
+
+        Args:
+            preset (str): The name of the preset (e.g. maze_1.1.0).
+        """
+
         self._startMazePreset = preset
         self._activeMazePreset = preset
         self.maze = self._mazeGenerator.get_preset(self._startMazePreset)
-        
-        print(f"Setting maze preset: {self._startMazePreset}")
-    
-    def __set_random_prompt(self, level: str = "TEST"):        
-        keyList = list(self._PROMPT_LIBRARY[level].keys())
-        key = random.choice(keyList)
-        
-        promptLine = self._PROMPT_LIBRARY[level][key][0]
 
-        promptHints = self._PROMPT_LIBRARY[level][key][1].copy()
+        print(f"[Setup]\nSetting maze preset: {self._startMazePreset}")
+                    
+    def __set_prompt(self, key : str):
+        """
+        Sets a ChatGPT prompt with given preset.
+
+        Args:
+            key (str): The name of the prompt (e.g. "Larry")
+        """
+        
+        for difficulty in self._PROMPT_LIBRARY:
+            if (not key in self._PROMPT_LIBRARY[difficulty]):
+                continue
+
+            promptLine = self._PROMPT_LIBRARY[difficulty][key][0]
+            promptHints = self._PROMPT_LIBRARY[difficulty][key][1].copy()
+            
+            break
 
         self.prompt = [key, promptLine, promptHints]
-
-        
         self.ai_opponent_prompt = self._PROMPT_LIBRARY["AI_PROMPTS"]["KI-Gegner-Einzeln"]
         
-        print(f"In this round ChatGPT is {key}")
+        print(f"[Setup]\nIn this round ChatGPT is {key}")
     
     # endregion
     # region [Maze-look-ups and switching]
