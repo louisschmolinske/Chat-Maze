@@ -45,10 +45,6 @@ class ChatScreen(Screen):
         # The cursor's char index
         self._cursor_pos = 0
 
-        # A flag to trigger chars' removal
-        self._on_backspace = False
-        # And additional timeout for a single backspace tip
-        self._backspace_timeout = 0.06
         # A flag to trigger user's audio recording
         self.is_record_pressed = False
 
@@ -130,7 +126,10 @@ class ChatScreen(Screen):
             # Excluding adding raw mod keys to the input
             if (key in self.MOD_KEYS):
                 continue
-            # If <Ctrl> + <Space> are pressed, enabling audio
+            # If <Ctrl> + <Space> is hold, skipping the iteration
+            if (self.is_record_pressed):
+                continue
+            # If <Ctrl> + <Space> are pressed for the first time, enabling audio
             if (is_ctrl_hold and key == pygame.K_SPACE):
                 self.is_record_pressed = True
                 continue
@@ -147,12 +146,14 @@ class ChatScreen(Screen):
                 self._move_input_cursor(len(self.user_text) - 1)
                 continue
             if (key == pygame.K_RETURN):
-                self._save_user_input()
+                if (self.user_text != self.INPUT_CURSOR):
+                    self._save_user_input()
                 continue
             if (key == pygame.K_BACKSPACE):
-                self._on_backspace = True
+                if (len(self.user_text) > 1 and self._cursor_pos > 0):
+                    self._remove_input_char()
                 continue
-
+            
             self._add_input_char(pressed_button.unicode)
             
         # Processing released buttons
@@ -181,13 +182,6 @@ class ChatScreen(Screen):
             if (key == pygame.K_LCTRL):
                 self.is_record_pressed = False
                 continue
-
-        # Removing a char, if backspace is pressed
-        if (self._on_backspace):
-            time.sleep(0.09 + self._backspace_timeout)
-            self._backspace_timeout = 0
-            if (len(self.user_text) > 1 and self._cursor_pos > 0):
-                self._remove_input_char()
 
     def _move_input_cursor(self, target_pos : int, is_ctrl_hold : bool = False):
         # If the given position is invalid, do nothing :)
