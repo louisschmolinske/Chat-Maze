@@ -122,8 +122,9 @@ class ChatScreen(Screen):
                 # and skip this iteration
                 # to avoid adding a space straight to the input
                 continue
-
-            if pressed_button.mod and key == pygame.KMOD_LCTRL and key== pygame.K_SPACE:
+            
+            # If <Ctrl> + <Space> are pressed, toggle audio 
+            if (pygame.key.get_mods() == 4160 and key == pygame.K_SPACE):
                 self.is_record_pressed = True
                 continue
             if (key == pygame.K_RIGHT):
@@ -165,6 +166,13 @@ class ChatScreen(Screen):
                 self.user_text = f'{self.user_text[:self._cursor_pos]}' \
                                  f'{cursor}' \
                                  f'{self.user_text[self._cursor_pos + 1:]}'
+                continue
+
+            if (key == pygame.K_SPACE):
+                self.is_record_pressed = False
+                continue
+            if (key == pygame.K_LCTRL):
+                self.is_record_pressed = False
                 continue
 
         # Removing a char, if backspace is pressed
