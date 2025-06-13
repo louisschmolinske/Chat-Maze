@@ -146,8 +146,7 @@ class ChatScreen(Screen):
                 self._move_input_cursor(len(self.user_text) - 1)
                 continue
             if (key == pygame.K_RETURN):
-                if (self.user_text != self.INPUT_CURSOR):
-                    self._save_user_input()
+                self._save_user_input()
                 continue
             if (key == pygame.K_BACKSPACE):
                 self._remove_input_char(is_ctrl_hold)
@@ -192,24 +191,32 @@ class ChatScreen(Screen):
                 self.user_text[self._cursor_pos + 1:].split(' ')
             ]
 
+            # Removing empty elements from splits
+            for split in space_split:
+                for i in range(split.count('')):
+                    split.remove('')
+
             # Deciding into which half of the input the cursor should be shifted
             # * Note: since there're only two halves, there're also only [0] and [1] indexes
             cursor_split_index = int(self._cursor_pos < target_pos)
-            # Getting the length of the next (piece of) word to shift the cursor for
-            # * Note: it's either the last from the left [-1] or the first  from the right [0]
-            shift_element = space_split[cursor_split_index][cursor_split_index - 1]
-            shift_length = len(shift_element)
 
             # Calculating the shift direction (either +1 or -1)
             shift_direction = cursor_split_index * 2 - 1
-            # Ensuring the cursor will be moved to the current word's start or end
-            target_pos -= shift_direction * int(shift_length >= 1)
-            
-            # Adjusting the target position
+
+            # Getting the length of the next (piece of) word to shift the cursor for
+            # * Note: it's either the last from the left [-1] or the first  from the right [0]
+            shift_element = space_split[cursor_split_index][cursor_split_index - 1]
+            # Also checking, if there's a whitespace at the cursor (on both sides)
+            space_char = int(self.user_text[self._cursor_pos + shift_direction] == ' ')
+
+            # Calculating the shift length
+            shift_length = len(shift_element) + space_char
+
+            # Skipping the next whitespace at cursor (on both sides)
+            target_pos -= shift_direction
+            # Adjusting the target position and ensuring that it's valid
             target_pos += shift_direction * shift_length
-            # and ensuring that it's valid
-            if (not target_pos in range(0, len(self.user_text))):
-                target_pos = max(0, min(target_pos, len(self.user_text) - 1))
+            target_pos = max(0, min(target_pos, len(self.user_text) - 1))
 
         # Removing the cursor from input and updating its position
         self.user_text = self.user_text[:self._cursor_pos] + self.user_text[self._cursor_pos + 1:]
@@ -297,6 +304,10 @@ class ChatScreen(Screen):
         # Not shifting the cursor since it's position remained the same
 
     def _save_user_input(self):
+        # If there's no input, do nothing :)
+        if (self.user_text == self.INPUT_CURSOR):
+            return
+
         # Removing the cursor and
         # saving user's input w/o trimming spaces
         self.user_text = self.user_text.strip()
