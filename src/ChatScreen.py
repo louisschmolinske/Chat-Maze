@@ -360,10 +360,9 @@ class ChatScreen(Screen):
         """
 
         # Preparing pygame stuff
-        if line[:1] == "[" and line[3] == ":":
-            text = self.base_font.render(line, True, self.TIMER_TEXT_COLOR)
-        else:
-            text = self.base_font.render(line, True, color)
+        if len(line) >= 4 and line[:1] == "[" and line[3] == ":":
+            color = self.TIMER_TEXT_COLOR
+        text = self.base_font.render(line, True, color)
         text_rect = text.get_rect()
         # and drawing the line
         self._window.blit(
