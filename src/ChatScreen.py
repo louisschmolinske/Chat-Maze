@@ -150,8 +150,12 @@ class ChatScreen(Screen):
                     self._save_user_input()
                 continue
             if (key == pygame.K_BACKSPACE):
-                if (len(self.user_text) > 1 and self._cursor_pos > 0):
+                if (self._cursor_pos > 0):
                     self._remove_input_char()
+                continue
+            if (key == pygame.K_DELETE):
+                if (self._cursor_pos < len(self.user_text) - 1):
+                    self._delete_input_char()
                 continue
             
             self._add_input_char(pressed_button.unicode)
@@ -161,11 +165,7 @@ class ChatScreen(Screen):
         for released_button in key_up_events:
             key = released_button.key
 
-            if (key == pygame.K_BACKSPACE):
-                self._on_backspace = False
-                # Resetting first backspace timeout
-                self._backspace_timeout = 0.06
-
+            if (key in [pygame.K_BACKSPACE, pygame.K_DELETE]):
                 # Swapping backspace cursor with input's / insert's one
                 is_cursor_outside = self._cursor_pos in [0, len(self.user_text) - 1]
                 cursor = self.INPUT_CURSOR if is_cursor_outside else self.INSERT_CURSOR
@@ -176,10 +176,7 @@ class ChatScreen(Screen):
                                  f'{self.user_text[self._cursor_pos + 1:]}'
                 continue
 
-            if (key == pygame.K_SPACE):
-                self.is_record_pressed = False
-                continue
-            if (key == pygame.K_LCTRL):
+            if (key in [pygame.K_SPACE, pygame.K_LCTRL]):
                 self.is_record_pressed = False
                 continue
 
@@ -244,6 +241,13 @@ class ChatScreen(Screen):
                          f'{self.user_text[self._cursor_pos + 1:]}'
         # and shifting the cursor one to the left
         self._cursor_pos -= 1
+
+    def _delete_input_char(self):
+        # Replacing the old cursor with the char after it
+        self.user_text = f'{self.user_text[:self._cursor_pos]}' \
+                         f'{self.DELETE_CURSOR}' \
+                         f'{self.user_text[self._cursor_pos + 2:]}'
+        # Not shifting the cursor since it's position remained the same
 
     def _save_user_input(self):
         # Removing the cursor and
