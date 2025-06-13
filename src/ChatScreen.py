@@ -89,10 +89,8 @@ class ChatScreen(Screen):
 
     def setTimer(self, start):
         self.startTime = start
-
     def getCurrentTime(self):
         return time.perf_counter() - self.startTime
-    
     def timeToString(self, seconds):
         timeStr = time.strftime('%M:%S', time.gmtime(seconds))
         return timeStr
@@ -112,14 +110,22 @@ class ChatScreen(Screen):
             key = pressed_button.key
 
             if (self._is_notified):
-                # Blocking every input while a notification's shown
-                if (key != pygame.K_SPACE):
-                    break
+                # If it's final notification, wait for specific keys being pressed
+                if (self.NOTES[0]['ID'] == 'FINISH'):
+                    if (key in [pygame.K_r, pygame.K_n]):
+                        # Resetting the input and adding the pressed key to it
+                        self.user_text = self.INPUT_CURSOR
+                        self._add_input_char('/' + pressed_button.unicode)
+                        # "Pressing" <Enter> to provide the input further
+                        self._save_user_input()
+                    else:
+                        continue
+                
                 # If notification's been closed, remove it from the list
                 self.NOTES.pop(0)
                 self._is_notified = len(self.NOTES) != 0
                 # and skip this iteration
-                # to avoid adding a space straight to the input
+                # to avoid adding the key straight to the input
                 continue
             
             is_ctrl_hold = pygame.key.get_mods() == 4160
@@ -500,10 +506,9 @@ class ChatScreen(Screen):
         """
 
         # Preparing pygame stuff
-        if line[:1] == "[" and line[3] == ":":
-            text = self.base_font.render(line, True, self.TIMER_TEXT_COLOR)
-        else:
-            text = self.base_font.render(line, True, color)
+        if len(line) >= 4 and line[:1] == "[" and line[3] == ":":
+            color = self.TIMER_TEXT_COLOR
+        text = self.base_font.render(line, True, color)
         text_rect = text.get_rect()
         # and drawing the line
         self._window.blit(
