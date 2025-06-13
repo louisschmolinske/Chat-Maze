@@ -115,7 +115,7 @@ class ChatScreen(Screen):
                     if (key in [pygame.K_r, pygame.K_n]):
                         # Resetting the input and adding the pressed key to it
                         self.user_text = self.INPUT_CURSOR
-                        self._add_input_char('/' + pressed_button.unicode)
+                        self._add_input_chars('/' + pressed_button.unicode)
                         # "Pressing" <Enter> to provide the input further
                         self._save_user_input()
                     else:
@@ -161,7 +161,7 @@ class ChatScreen(Screen):
                 self._delete_input_char(is_ctrl_hold)
                 continue
             
-            self._add_input_char(pressed_button.unicode)
+            self._add_input_chars(pressed_button.unicode)
             
         # Processing released buttons
         key_up_events = pygame.event.get(pygame.KEYUP)
@@ -234,9 +234,9 @@ class ChatScreen(Screen):
 
         # and placing it on the new position
         self.user_text = self.user_text[:self._cursor_pos] + cursor + self.user_text[self._cursor_pos:]
-    def _add_input_char(self, char : str):
+    def _add_input_chars(self, char : str):
         # Choosing the new cursor depending on its position (either on edge or inside)
-        is_cursor_outside = self._cursor_pos + 1 in [0, len(self.user_text)]
+        is_cursor_outside = self._cursor_pos + len(char) in [0, len(self.user_text)]
         cursor = self.INPUT_CURSOR if is_cursor_outside else self.INSERT_CURSOR
 
         # Adding the new char before it
@@ -244,7 +244,7 @@ class ChatScreen(Screen):
                          f'{char}{cursor}' \
                          f'{self.user_text[self._cursor_pos + 1:]}'
         # and shifting the cursor one to the right
-        self._cursor_pos += 1
+        self._cursor_pos += len(char)
     def _remove_input_char(self, is_ctrl_hold : bool = False):
         # If the cursor's position is invalid, do nothing :)
         if (not self._cursor_pos in range(1, len(self.user_text))):
