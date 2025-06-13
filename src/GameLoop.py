@@ -202,7 +202,9 @@ class Game():
             if (player_input != ""):
                 # Displaying it
                 print(f"[Interaction]\nPayer: {player_input}")
-                self.chat_window.add_message(player_input, 'You')
+                # Exclude printing shortcuts after finishing
+                if (not self._gameHandler.isGameOver):
+                    self.chat_window.add_message(player_input, 'You')
                 
                 # Trying to execute it
                 is_command = self._commandHandler.execute(player_input)
@@ -591,10 +593,7 @@ class Game():
         self.__stop_idle()
         self._gameOver_event.set()
         self._gameHandler.restart_game(self.player)
-        if (self._commandHandler.is_guide_required):
-            self._commandHandler.load_notes(load_messages= True)
-        else:
-            self._commandHandler.execute('__/start')
+        self._commandHandler.execute('__/start')
 
         self.__stop_ai_input_output()
         if (self._ai_opponent_thread != None):

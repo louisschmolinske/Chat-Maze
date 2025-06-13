@@ -38,6 +38,17 @@ class Command():
             "__/start"   :   self.__print_start_message,
             "__/finish"  :   self.__print_end_message
         }
+
+        self.shortcuts = {
+            "/g" : "/guide",
+            "/h" : "/help",
+            "/i" : "/info",
+            "/n" : "/newgame",
+            "/r" : "/restart",
+            "/cl": "/clear",
+            "/c" : "/commands",
+            "/e" : "/exit"
+        }
         
         self.is_guide_required = False
         # A placeholder for guide's preview's messages
@@ -51,6 +62,9 @@ class Command():
         self.__print_welcome_message()
         
     def execute(self, user_input):
+        shortcut = self.shortcuts.get(user_input.lower().strip(), None)
+        user_input = user_input if shortcut == None else shortcut
+
         command = self.commands.get(user_input.lower().strip(), None)
 
         if command == None:
@@ -162,10 +176,14 @@ class Command():
             finish_message = "********************************************" \
                             "*               --Game Over--              *" \
                             "********************************************|" + self.end_txt_lost
-        self.game.chat_window.add_note(note_id= 0,
+        self.game.chat_window.add_note(note_id= 'FINISH',
                                        line= finish_message,
                                        pos= [-1, -1],
-                                       line_len= -1)
+                                       line_len= -1,
+                                       show_close_hint = True,
+                                       close_hint =
+                                       '[R]estart - wiederholen    ' \
+                                       '[N]ew game - neues Spiel')
     
     def __quack(self):
         self.game.chat_window.add_message(self.quack_txt, "System")

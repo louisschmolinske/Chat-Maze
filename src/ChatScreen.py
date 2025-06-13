@@ -85,10 +85,8 @@ class ChatScreen(Screen):
 
     def setTimer(self, start):
         self.startTime = start
-
     def getCurrentTime(self):
         return time.perf_counter() - self.startTime
-    
     def timeToString(self, seconds):
         timeStr = time.strftime('%M:%S', time.gmtime(seconds))
         return timeStr
@@ -108,14 +106,22 @@ class ChatScreen(Screen):
             key = pressed_button.key
 
             if (self._is_notified):
-                # Blocking every input while a notification's shown
-                if (key != pygame.K_SPACE):
-                    break
+                # If it's final notification, wait for specific keys being pressed
+                if (self.NOTES[0]['ID'] == 'FINISH'):
+                    if (key in [pygame.K_r, pygame.K_n]):
+                        # Resetting the input and adding the pressed key to it
+                        self.user_text = self.INPUT_CURSOR
+                        self._add_input_char('/' + pressed_button.unicode)
+                        # "Pressing" <Enter> to provide the input further
+                        self._save_user_input()
+                    else:
+                        continue
+                
                 # If notification's been closed, remove it from the list
                 self.NOTES.pop(0)
                 self._is_notified = len(self.NOTES) != 0
                 # and skip this iteration
-                # to avoid adding a space straight to the input
+                # to avoid adding the key straight to the input
                 continue
 
             if pressed_button.mod and key == pygame.KMOD_LCTRL and key== pygame.K_SPACE:
@@ -153,7 +159,6 @@ class ChatScreen(Screen):
         # Replacing the cursor with the char
         # and adding it to the end again
         self.user_text = self.user_text[:-len(self.INPUT_CURSOR)] + char + self.INPUT_CURSOR
-
     def _remove_input_char(self):
         # Default removal cursor (just for fun :))
         cursor = self.BACKSPACE_CURSOR
