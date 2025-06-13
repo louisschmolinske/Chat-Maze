@@ -11,6 +11,9 @@ class ChatScreen(Screen):
     DELETE_CURSOR = '>'
     INSERT_CURSOR = '|'
 
+    # The keys that shouldn't be added to the input directly
+    MOD_KEYS = [pygame.K_LCTRL, pygame.K_LALT, pygame.K_LSHIFT, pygame.K_CAPSLOCK, pygame.K_TAB]
+
     # Re-referencing default color to freely access it
     # as methods' default parameter ¯\_(ツ)_/¯
     DEFAULT_TEXT_COLOR = Screen.DEFAULT_TEXT_COLOR
@@ -123,15 +126,19 @@ class ChatScreen(Screen):
                 # to avoid adding a space straight to the input
                 continue
             
-            # If <Ctrl> + <Space> are pressed, toggle audio 
-            if (pygame.key.get_mods() == 4160 and key == pygame.K_SPACE):
+            is_ctrl_hold = pygame.key.get_mods() == 4160
+            # Excluding adding raw mod keys to the input
+            if (key in self.MOD_KEYS):
+                continue
+            # If <Ctrl> + <Space> are pressed, enabling audio
+            if (is_ctrl_hold and key == pygame.K_SPACE):
                 self.is_record_pressed = True
                 continue
             if (key == pygame.K_RIGHT):
-                self._move_input_cursor(self._cursor_pos + 1)
+                self._move_input_cursor(self._cursor_pos + 1, is_ctrl_hold)
                 continue
             if (key == pygame.K_LEFT):
-                self._move_input_cursor(self._cursor_pos - 1)
+                self._move_input_cursor(self._cursor_pos - 1, is_ctrl_hold)
                 continue
             if (key == pygame.K_UP):
                 self._move_input_cursor(0)
@@ -182,10 +189,38 @@ class ChatScreen(Screen):
             if (len(self.user_text) > 1 and self._cursor_pos > 0):
                 self._remove_input_char()
 
-    def _move_input_cursor(self, target_pos : int):
+    def _move_input_cursor(self, target_pos : int, is_ctrl_hold : bool = False):
         # If the given position is invalid, do nothing :)
         if (not target_pos in range(0, len(self.user_text))):
             return
+
+        # If <Ctrl> is hold, jumping to the start / end of the current or next word
+        if (is_ctrl_hold):
+            # Splitting the input by the cursor's position
+            # and getting separate words of each half
+            space_split = [
+                self.user_text[:self._cursor_pos].split(' '),
+                self.user_text[self._cursor_pos + 1:].split(' ')
+            ]
+
+            # Deciding into which half of the input the cursor should be shifted
+            # * Note: since there're only two halves, there're also only [0] and [1] indexes
+            cursor_split_index = int(self._cursor_pos < target_pos)
+            # Getting the length of the next (piece of) word to shift the cursor for
+            # * Note: it's either the last from the left [-1] or the first  from the right [0]
+            shift_element = space_split[cursor_split_index][cursor_split_index - 1]
+            shift_length = len(shift_element)
+
+            # Calculating the shift direction (either +1 or -1)
+            shift_direction = cursor_split_index * 2 - 1
+            # Ensuring the cursor will be moved to the current word's start or end
+            target_pos -= shift_direction * int(shift_length >= 1)
+            
+            # Adjusting the target position
+            target_pos += shift_direction * shift_length
+            # and ensuring that it's valid
+            if (not target_pos in range(0, len(self.user_text))):
+                target_pos = max(0, min(target_pos, len(self.user_text) - 1))
 
         # Removing the cursor from input and updating its position
         self.user_text = self.user_text[:self._cursor_pos] + self.user_text[self._cursor_pos + 1:]
