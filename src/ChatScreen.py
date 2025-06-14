@@ -7,7 +7,12 @@ import time
 class ChatScreen(Screen):
 
     INPUT_CURSOR = '_'
-    BACKSPACE_CURSOR = ' '
+    BACKSPACE_CURSOR = '<'
+    DELETE_CURSOR = '>'
+    INSERT_CURSOR = '|'
+
+    # The keys that shouldn't be added to the input directly
+    MOD_KEYS = [pygame.K_LCTRL, pygame.K_LALT, pygame.K_LSHIFT, pygame.K_CAPSLOCK, pygame.K_TAB]
 
     # Re-referencing default color to freely access it
     # as methods' default parameter ¯\_(ツ)_/¯
@@ -37,10 +42,9 @@ class ChatScreen(Screen):
         # and entered text
         self.return_text = ''
 
-        # A flag to trigger chars' removal
-        self._on_backspace = False
-        # And additional timeout for a single backspace tip
-        self._backspace_timeout = 0.06
+        # The cursor's char index
+        self._cursor_pos = 0
+
         # A flag to trigger user's audio recording
         self.is_record_pressed = False
 
@@ -111,7 +115,7 @@ class ChatScreen(Screen):
                     if (key in [pygame.K_r, pygame.K_n]):
                         # Resetting the input and adding the pressed key to it
                         self.user_text = self.INPUT_CURSOR
-                        self._add_input_char('/' + pressed_button.unicode)
+                        self._add_input_chars('/' + pressed_button.unicode)
                         # "Pressing" <Enter> to provide the input further
                         self._save_user_input()
                     else:
@@ -123,58 +127,200 @@ class ChatScreen(Screen):
                 # and skip this iteration
                 # to avoid adding the key straight to the input
                 continue
-
-            if pressed_button.mod and key == pygame.KMOD_LCTRL and key== pygame.K_SPACE:
+            
+            is_ctrl_hold = pygame.key.get_mods() == 4160
+            # Excluding adding raw mod keys to the input
+            if (key in self.MOD_KEYS):
+                continue
+            # If <Ctrl> + <Space> is hold, skipping the iteration
+            if (self.is_record_pressed):
+                continue
+            # If <Ctrl> + <Space> are pressed for the first time, enabling audio
+            if (is_ctrl_hold and key == pygame.K_SPACE):
                 self.is_record_pressed = True
+                continue
+            if (key == pygame.K_RIGHT):
+                self._move_input_cursor(self._cursor_pos + 1, is_ctrl_hold)
+                continue
+            if (key == pygame.K_LEFT):
+                self._move_input_cursor(self._cursor_pos - 1, is_ctrl_hold)
+                continue
+            if (key == pygame.K_UP):
+                self._move_input_cursor(0)
+                continue
+            if (key == pygame.K_DOWN):
+                self._move_input_cursor(len(self.user_text) - 1)
                 continue
             if (key == pygame.K_RETURN):
                 self._save_user_input()
                 continue
             if (key == pygame.K_BACKSPACE):
-                self._on_backspace = True
+                self._remove_input_char(is_ctrl_hold)
                 continue
-
-            self._add_input_char(pressed_button.unicode)
+            if (key == pygame.K_DELETE):
+                self._delete_input_char(is_ctrl_hold)
+                continue
+            
+            self._add_input_chars(pressed_button.unicode)
             
         # Processing released buttons
         key_up_events = pygame.event.get(pygame.KEYUP)
         for released_button in key_up_events:
             key = released_button.key
 
-            if (key == pygame.K_BACKSPACE):
-                self._on_backspace = False
-                # Resetting first backspace timeout
-                self._backspace_timeout = 0.06
-                # Swapping backspace cursor with input's one
-                self.user_text = self.user_text[:-len(self.BACKSPACE_CURSOR)] + self.INPUT_CURSOR
+            if (key in [pygame.K_BACKSPACE, pygame.K_DELETE]):
+                # Swapping backspace cursor with input's / insert's one
+                is_cursor_outside = self._cursor_pos in [0, len(self.user_text) - 1]
+                cursor = self.INPUT_CURSOR if is_cursor_outside else self.INSERT_CURSOR
+
+                # Placing the cursor on it's position
+                self.user_text = f'{self.user_text[:self._cursor_pos]}' \
+                                 f'{cursor}' \
+                                 f'{self.user_text[self._cursor_pos + 1:]}'
                 continue
 
-        # Removing a char, if backspace is pressed
-        if (self._on_backspace):
-            time.sleep(0.09 + self._backspace_timeout)
-            self._backspace_timeout = 0
-            self._remove_input_char()
+            if (key in [pygame.K_SPACE, pygame.K_LCTRL]):
+                self.is_record_pressed = False
+                continue
 
-    def _add_input_char(self, char : str):
-        # Replacing the cursor with the char
-        # and adding it to the end again
-        self.user_text = self.user_text[:-len(self.INPUT_CURSOR)] + char + self.INPUT_CURSOR
-    def _remove_input_char(self):
-        # Default removal cursor (just for fun :))
-        cursor = self.BACKSPACE_CURSOR
-        # Switching to input cursor in case user just started holding backspace 
-        if (self.user_text[-len(self.INPUT_CURSOR):] == self.INPUT_CURSOR):
-            cursor = self.INPUT_CURSOR
-        
-        self.user_text = self.user_text[:-len(cursor) - 1] + self.BACKSPACE_CURSOR
+    def _move_input_cursor(self, target_pos : int, is_ctrl_hold : bool = False):
+        # If the given position is invalid, do nothing :)
+        if (not target_pos in range(0, len(self.user_text))):
+            return
+
+        # If <Ctrl> is hold, jumping to the start / end of the current or next word
+        if (is_ctrl_hold):
+            # Splitting the input by the cursor's position
+            # and getting separate words of each half
+            space_split = [
+                self.user_text[:self._cursor_pos].split(' '),
+                self.user_text[self._cursor_pos + 1:].split(' ')
+            ]
+
+            # Removing empty elements from splits
+            for split in space_split:
+                for i in range(split.count('')):
+                    split.remove('')
+
+            # Deciding into which half of the input the cursor should be shifted
+            # * Note: since there're only two halves, there're also only [0] and [1] indexes
+            cursor_split_index = int(self._cursor_pos < target_pos)
+
+            # Calculating the shift direction (either +1 or -1)
+            shift_direction = cursor_split_index * 2 - 1
+
+            # Getting the length of the next (piece of) word to shift the cursor for
+            # * Note: it's either the last from the left [-1] or the first  from the right [0]
+            shift_element = space_split[cursor_split_index][cursor_split_index - 1]
+            # Also checking, if there's a whitespace at the cursor (on both sides)
+            space_char = int(self.user_text[self._cursor_pos + shift_direction] == ' ')
+
+            # Calculating the shift length
+            shift_length = len(shift_element) + space_char
+
+            # Skipping the next whitespace at cursor (on both sides)
+            target_pos -= shift_direction
+            # Adjusting the target position and ensuring that it's valid
+            target_pos += shift_direction * shift_length
+            target_pos = max(0, min(target_pos, len(self.user_text) - 1))
+
+        # Removing the cursor from input and updating its position
+        self.user_text = self.user_text[:self._cursor_pos] + self.user_text[self._cursor_pos + 1:]
+        self._cursor_pos = target_pos
+
+        # Choosing the cursor depending on its position (either on edge or inside)
+        is_cursor_outside = self._cursor_pos in [0, len(self.user_text)]
+        cursor = self.INPUT_CURSOR if is_cursor_outside else self.INSERT_CURSOR
+
+        # and placing it on the new position
+        self.user_text = self.user_text[:self._cursor_pos] + cursor + self.user_text[self._cursor_pos:]
+    def _add_input_chars(self, char : str):
+        # Choosing the new cursor depending on its position (either on edge or inside)
+        is_cursor_outside = self._cursor_pos + len(char) in [0, len(self.user_text)]
+        cursor = self.INPUT_CURSOR if is_cursor_outside else self.INSERT_CURSOR
+
+        # Adding the new char before it
+        self.user_text = f'{self.user_text[:self._cursor_pos]}' \
+                         f'{char}{cursor}' \
+                         f'{self.user_text[self._cursor_pos + 1:]}'
+        # and shifting the cursor one to the right
+        self._cursor_pos += len(char)
+    def _remove_input_char(self, is_ctrl_hold : bool = False):
+        # If the cursor's position is invalid, do nothing :)
+        if (not self._cursor_pos in range(1, len(self.user_text))):
+            return
+
+        shift_length = 1
+        # If <Ctrl> is hold, scoping to the start of the current or next word
+        # * Note: if there're only trimming whitespaces left, skipping this section
+        if (is_ctrl_hold and (len(self.user_text) != 2 or self.user_text[0] != ' ')):
+            space_split = self.user_text[:self._cursor_pos].split(' ')
+
+            # Removing empty elements from splits
+            for i in range(space_split.count('')):
+                space_split.remove('')
+
+            # If there's nothing left, logging to the terminal and breaking
+            if (len(space_split) == 0):
+                print('[WARNING]\n' \
+                      'No input line to split for ChatScreen._remove_input_char(). ' \
+                      f'> Input: \'{self.user_text}\'')
+                return
+
+            # Calculating the shift length
+            space_char = int(self.user_text[self._cursor_pos - 1] == ' ')
+            shift_length = min(len(space_split[-1]) + space_char, len(self.user_text) - 1)
+            
+        # Replacing the old cursor with the char before it
+        self.user_text = f'{self.user_text[:self._cursor_pos - shift_length]}' \
+                         f'{self.BACKSPACE_CURSOR}' \
+                         f'{self.user_text[self._cursor_pos + 1:]}'
+        # and shifting the cursor one to the left
+        self._cursor_pos -= shift_length
+    def _delete_input_char(self, is_ctrl_hold : bool = False):
+        # If the cursor's position is invalid, do nothing :)
+        if (not self._cursor_pos in range(0, len(self.user_text) - 1)):
+            return
+
+        shift_length = 1
+        # If <Ctrl> is hold, scoping to the end of the current or next word
+        # * Note: if there're only trimming whitespaces left, skipping this section
+        if (is_ctrl_hold and (len(self.user_text) != 2 or self.user_text[1] != ' ')):
+            space_split = self.user_text[self._cursor_pos + 1:].split(' ')
+
+            # Removing empty elements from splits
+            for i in range(space_split.count('')):
+                space_split.remove('')
+            
+            # If there's nothing left, logging to the terminal and breaking
+            if (len(space_split) == 0):
+                print('[WARNING]\n' \
+                      'No input line to split for ChatScreen._delete_input_char(). ' \
+                      f'> Input: \'{self.user_text}\'')
+                return
+
+            # Calculating the shift length
+            space_char = int(self.user_text[self._cursor_pos + 1] == ' ')
+            shift_length = min(len(space_split[0]) + space_char, len(self.user_text) - 1)
+
+        # Replacing the old cursor with the char after it
+        self.user_text = f'{self.user_text[:self._cursor_pos]}' \
+                         f'{self.DELETE_CURSOR}' \
+                         f'{self.user_text[self._cursor_pos + 1 + shift_length:]}'
+        # Not shifting the cursor since it's position remained the same
 
     def _save_user_input(self):
+        # If there's no input, do nothing :)
+        if (self.user_text == self.INPUT_CURSOR):
+            return
+
         # Removing the cursor and
         # saving user's input w/o trimming spaces
         self.user_text = self.user_text.strip()
-        self.return_text = self.user_text[:-len(self.INPUT_CURSOR)]
+        self.return_text = self.user_text[:self._cursor_pos] + self.user_text[self._cursor_pos + 1:]
         
-        # And resetting the placeholder
+        # And resetting the placeholder with cursor
+        self._move_input_cursor(0)
         self.user_text = self.INPUT_CURSOR
     def get_user_input(self):
         text = self.return_text

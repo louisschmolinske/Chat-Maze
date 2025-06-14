@@ -41,7 +41,9 @@ class Screen():
         pygame.init()
         pygame.mixer.init()
         pygame.display.set_caption(caption)
-
+        # Setting the KEYDOWN events' repeat intervals for every key
+        pygame.key.set_repeat(250, 50)
+        
         # Adapting UI parameters to selected main screen's resolution
         # * Note: -1 is reserved for test-resolution
         self._resize_ui(monitor_number)
