@@ -395,7 +395,7 @@ class GameHandler():
             debuffList.append(choice)
             self._DEBUFFS[choice][1](player)
             
-            print(f"{self._DEBUFFS[choice][0]} were applied")
+            print(f"[DEBUFF]\n{self._DEBUFFS[choice][0]} were applied")
         
         self.appliedDebuffs["HINT"] = ''
         # Providing a random hint, if there's any left

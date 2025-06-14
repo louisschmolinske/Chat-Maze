@@ -13,7 +13,7 @@ class ChatGPT_Opponent():
         self.sys_prompt_character_engagement = sys_prompt_character_engagement
         
         self.sys_prompt_maze_solver = "Gib eine zufällige Richtung an. Valide Richtungen sind: right, left, up, down. Gib nur die Richtungen, nichts weiter, und verwende genau die Schreibweise: right, left, up, down"
-        self.sys_prompt_character_engagement = "Du musst einen Character in einem Spiel steuern. Du bekommst die Richtung übergeben, in die der Charakter als nächstes laufen soll. Schreibe einen Satz, in dem du dem Charakter sagst, dass er oder sie in diese Richtung laufen soll. Wenn der Charakter mit deiner Anweisung nicht zufrieden ist, wird er es dir sagen und du musst es nochmal versuchen."
+        self.sys_prompt_character_engagement = "Du musst einen Character in einem Spiel steuern. Du bekommst die Richtung übergeben, in die der Charakter als nächstes laufen soll. Schreibe einen Satz, in dem du dem Charakter darauf hinweist, in die gegebene Richtung zu laufen. Wenn der Charakter mit deiner Anweisung nicht zufrieden ist, wird er es dir sagen und du musst es nochmal versuchen, indem du deine Anfrage entsprechend der Bemerkungen vom Charakter korrigierst. Falls die Anweisung akzeptiert wurde, solltest du dich ebenfalls die Antwortweise vom Character merken und die nächste Anfrage darauf anpassen."
         
         self.model = chatgpt_model
     

@@ -1,7 +1,8 @@
-from Colors import Colors
+from Colors import Colors, Tints
 import pygame
-import textwrap
 import sys
+import textwrap
+import time
 
 class Screen():
     # Default screens' resolution
@@ -22,18 +23,19 @@ class Screen():
     # The char to mark line breaks
     LINE_BREAK_CHAR = '|'
 
-    # Dictionary that associates Authors with colors displayed in the chat
+    # Individual colors and tints for each message author
     PERSONALITY_COLORS = {
-        "##### ": Colors.PINK.value,
-        "System": Colors.GREY.value,
-        "You"   : Colors.LIMEGREEN.value,
-        "Prinz Reginald": Colors.YELLOW.value,
-        "Larry" : Colors.CYAN.value,
-        "Clyde" : Colors.BLUE.value,
-        "Lawrie": Colors.ORANGE.value,
-        "Imane" : Colors.PINK.value,
-        "Sophia": Colors.GREEN.value,
-        "Error" : Colors.RED.value
+        "##### ": [Colors.PINK.value, Tints.PINK.value],
+        "System": [Colors.GREY.value, Tints.GREY.value],
+        "Du"    : [Colors.LIMEGREEN.value, Tints.LIMEGREEN.value],
+        "You"   : [Colors.LIMEGREEN.value, Tints.LIMEGREEN.value],
+        "Prinz Reginald": [Colors.YELLOW.value, Tints.YELLOW.value],
+        "Larry" : [Colors.CYAN.value, Tints.CYAN.value],
+        "Clyde" : [Colors.BLUE.value, Tints.BLUE.value],
+        "Lawrie": [Colors.ORANGE.value, Tints.ORANGE.value],
+        "Imane" : [Colors.PINK.value, Tints.PINK.value],
+        "Sophia": [Colors.GREEN.value, Tints.GREEN.value],
+        "Error" : [Colors.RED.value, Tints.RED.value]
     }
 
     def __init__(self, caption : str = "Chat_Leap", monitor_number : int = 0):
@@ -62,6 +64,10 @@ class Screen():
         # A flag to signalize, whether the last
         # saved notification should be shown or not
         self._is_notified = False
+
+        # The start / end time of current session (not runtime)
+        self._start_time = None
+        self._play_time = None
 
     def _resize_ui(self, monitor_number: int = 0):
         """
@@ -99,7 +105,7 @@ class Screen():
                  pos : tuple[int],
                  line_len : int,
                  show_close_hint : bool = True,
-                 close_hint : str = 'Beliebige [Taste] um fortzufahren'):
+                 close_hint : str = 'Beliebige [Taste] drücken um fortzufahren'):
         """
         Saves a note to show at the given point.
 
@@ -213,6 +219,55 @@ class Screen():
             blit_pos = (blit_pos[0], blit_pos[1] + self.TEXTBOX_HEIGHT)
         
         self._window.blit(end_line, blit_pos)
+
+    def set_timer(self):
+        """
+        Sets the start time of the inner timer.
+        Playtime will be set to None.
+        """
+
+        self._start_time = time.time()
+        self._play_time = None
+    def stop_timer(self):
+        """
+        Stops the inner timer and records its play time.
+        Start time will be set to None.
+        """
+
+        if (self._start_time == None):
+            print('[ERROR]\nFailed to stop an unset timer')
+            return 
+
+        self._play_time = time.localtime(time.time() - self._start_time)
+        self._start_time = None
+    def get_play_time(self):
+        """
+        Provides saved play time of lastly played session, if the timer was
+        stopped previously or current play time otherwise.
+
+        Returns:
+            str: The string in format "MM:SS" representing the play time.
+        """
+
+        # If timer's stopped, calculate the session's finish time
+        play_time = self._play_time
+        # or current playing time otherwise
+        if (self._play_time == None):
+            start_time = self._start_time if self._start_time != None else 0
+            play_time = time.localtime(time.time() - start_time)
+
+        # Converting the amount of passed seconds into time struct
+        # and formatting it to a string
+        return time.strftime('%M:%S', play_time)
+    def get_current_time(self):
+        """
+        Provides current local time.
+
+        Returns:
+            str: The string in format "HH:MM" representing the current time.
+        """
+
+        return time.strftime('%H:%M', time.localtime())
 
     def close(self):
         """

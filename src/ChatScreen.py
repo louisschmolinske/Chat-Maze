@@ -42,13 +42,14 @@ class ChatScreen(Screen):
         # and entered text
         self.return_text = ''
 
+        # A flag to temporary prevent returning input 
+        self._is_input_blocked = False
+
         # The cursor's char index
         self._cursor_pos = 0
 
         # A flag to trigger user's audio recording
         self.is_record_pressed = False
-
-        self.startTime = -1
 
     #region Chat Moderation
     
@@ -70,30 +71,40 @@ class ChatScreen(Screen):
         
         # Splitting the message in pre-defined places
         split_text = message_text.split(self.LINE_BREAK_CHAR)
-        # and then into parts of pre-defined length
+        # Adding message's time for signed messages
+        if (author != 'None'):
+            message_time = self.get_play_time()
+            if (self._start_time == None):
+                message_time = self.get_current_time()
+            split_text.append(f'[{message_time}]')
+        # and then splitting the lines into parts of pre-defined length
         lines = []
         for split_line in split_text:
             wrapped_text = textwrap.wrap(split_line, self.MAX_MESSAGE_LENGTH)
             for wrapped_line in wrapped_text:
                 lines.append(wrapped_line)
-        if self.startTime != -1:
-            lines.append('[' + self.timeToString(self.getCurrentTime()) + ']')
+
+        author = author if author != 'You' else 'Du'
         # and adding the message to the chat history
         self.chat.append((author, lines))
 
     def clear_chat(self):
         self.chat.clear()
 
+    def set_input_lock(self, is_blocked : bool = True):
+        """
+        Sets the inner flag to prevent returning any input
+        except commands starting with '/'.
+
+        Args:
+            is_blocked (bool, optional): The value to set the flag to.
+                (True by default).
+        """
+
+        self._is_input_blocked = is_blocked
+
     #endregion
     #region Input Processing
-
-    def setTimer(self, start):
-        self.startTime = start
-    def getCurrentTime(self):
-        return time.perf_counter() - self.startTime
-    def timeToString(self, seconds):
-        timeStr = time.strftime('%M:%S', time.gmtime(seconds))
-        return timeStr
     
     def _process_pressed_button(self):
         if (len(pygame.event.get(pygame.QUIT)) != 0):
@@ -152,7 +163,12 @@ class ChatScreen(Screen):
                 self._move_input_cursor(len(self.user_text) - 1)
                 continue
             if (key == pygame.K_RETURN):
-                self._save_user_input()
+                # Saving commands and unblocked inputs
+                if (not self._is_input_blocked or self.user_text[0] == '/'):
+                    self._save_user_input()
+                else:
+                    self.add_message('Warte doch bis deine Figur anhält (-_-)',
+                                     'System')
                 continue
             if (key == pygame.K_BACKSPACE):
                 self._remove_input_char(is_ctrl_hold)
@@ -436,12 +452,10 @@ class ChatScreen(Screen):
             author = message_components[0]
             lines = message_components[1]
             # Choosing text's color based on specified author
-            color = self.PERSONALITY_COLORS.get(author, self.DEFAULT_TEXT_COLOR)
-            
+            color = self.PERSONALITY_COLORS.get(author, [self.DEFAULT_TEXT_COLOR])[0]
             line_horizontal_offset = self.base_font.size('| ')[0]
-            if(author == 'You' or author == 'AI_Solver.exe'):
+            if(author in ['You', 'Du', 'AI_Solver.exe']):
                 line_horizontal_offset = user_line_offset - self.base_font.size(author + ' |')[0]
-                
 
             # Drawing author on a separate line
             if (author != 'None'):
@@ -450,14 +464,12 @@ class ChatScreen(Screen):
                 line_pos = (chat_x_offset + line_horizontal_offset,
                             chat_y_offset + chat_lines_count * self.TEXTBOX_HEIGHT)
                 # and drawing it
-                
-                self._draw_text_line(author, line_pos, color)
-                
+                self._draw_text_line(author, line_pos, color)    
             
             # Calculating message's column position
             column_pos = (chat_x_offset + 2,
                           chat_y_offset + chat_lines_count * self.TEXTBOX_HEIGHT)
-            if (author == 'You' or author == 'AI_Solver.exe'):
+            if(author in ['You', 'Du', 'AI_Solver.exe']):
                 column_pos = (chat_x_offset + user_line_offset - 2, column_pos[1])
             if (author == 'None'):
                 column_pos = (column_pos[0], column_pos[1] + self.TEXTBOX_HEIGHT)
@@ -467,24 +479,23 @@ class ChatScreen(Screen):
             self._draw_message_column(column_pos,
                                       message_lines_count,
                                       color)
-            
-
 
             # Drawing lines
+            line_color = self.DEFAULT_TEXT_COLOR
             for line in lines:
                 chat_lines_count += 1
 
                 line_horizontal_offset = self.base_font.size('| ')[0]
-                if(author == 'You' or author == 'AI_Solver.exe'):
+                if(author in ['You', 'Du', 'AI_Solver.exe']):
                     line_horizontal_offset = user_line_offset - self.base_font.size(line + ' |')[0]
-
                 # Calculating line's position
                 line_pos = (chat_x_offset + line_horizontal_offset,
                             chat_y_offset + chat_lines_count * self.TEXTBOX_HEIGHT)
+                # Checking the last line for message's time
+                if (line == lines[-1] and author != 'None'):
+                    line_color = self.TIMER_TEXT_COLOR
                 # and drawing it
-                
-
-                self._draw_text_line(line, line_pos)
+                self._draw_text_line(line, line_pos, line_color)
 
             # Adding a blank line between messages
             chat_lines_count += 1
@@ -506,8 +517,6 @@ class ChatScreen(Screen):
         """
 
         # Preparing pygame stuff
-        if len(line) >= 4 and line[:1] == "[" and line[3] == ":":
-            color = self.TIMER_TEXT_COLOR
         text = self.base_font.render(line, True, color)
         text_rect = text.get_rect()
         # and drawing the line
@@ -535,8 +544,6 @@ class ChatScreen(Screen):
         width = round(self.CHAR_WIDTH / 4)
 
         pygame.draw.line(self._window, color, start_pos, end_pos, width)
-
-    
 
     def _reset_input_rect_size(self):
         """
