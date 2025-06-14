@@ -18,7 +18,6 @@ class Command():
         self.help_prompt = "Du bekommst einen Text übergeben. Bitte fass ihn in drei Sätzen zusammen."        
         self.quack_txt = "quack"
 
-        self.playTime = -1
         self.winner = ""
         
         self.__get_command_txt_from_json()
@@ -77,9 +76,6 @@ class Command():
             pass
         
         return True
-    
-    def setPlayTime(self, time):
-        self.playTime = time
 
     def __help(self):
         promptKey = self.game.prompt[0]
@@ -146,13 +142,6 @@ class Command():
         # self.game.chat_window.add_message("Die Spracheingabe ist nun deaktiviert", "System")
         print('[Interaction]\nTried to disable audio I/O')
 
-    def __timer(self):
-        if self.playTime == -1:
-            self.game.chat_window.add_message("Kein Timer - Runde vorzeitig beendet.", "System")
-        else:
-            self.game.chat_window.add_message("Du hast " + str(round(self.playTime)) + "s gebraucht für dieses Maze.", "System")
-        
-
     def __print_welcome_message(self):
         self.__clear()
         self.game.chat_window.add_message("      __  __     ______   __     __           "
@@ -164,10 +153,9 @@ class Command():
         self.game.chat_window.add_message(self.welcome_txt)
     
     def __print_start_message(self):
-        self.game.chat_window.add_message(self.start_txt)
+        self.game.chat_window.add_message(self.start_txt, 'System')
 
     def __print_end_message(self):
-        self.__timer()
         if self.winner != "AI_Solver.exe":
             finish_message = "********************************************" \
                             "*            --Congratulations--           *" \
@@ -185,6 +173,19 @@ class Command():
                                        '[R]estart - wiederholen    ' \
                                        '[N]ew game - neues Spiel')
     
+        play_time = self.game.chat_window.get_play_time()        
+        winner_name = 'Maschine' if self.winner == 'AI_Solver.exe' else 'Menschheit'
+        finish_message = f'Das Spiel ist zu Ende. ' \
+                         f'Du hast {int(play_time[:2])} m und {int(play_time[3:])} s ' \
+                         f'für dieses Maze gebraucht.'                         
+        self.game.chat_window.add_message(finish_message, 'System')
+
+        finish_message = f'In dieser Runde hat die {winner_name} gewonnen.'
+        self.game.chat_window.add_message(finish_message, 'System')
+        self.game.opponent_chat_queue.put({'MESSAGE': [f'Das Spiel ist zu Ende.|{finish_message}',
+                                                       'System']})
+
+
     def __quack(self):
         self.game.chat_window.add_message(self.quack_txt, "System")
 

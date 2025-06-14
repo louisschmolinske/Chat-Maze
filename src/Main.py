@@ -27,16 +27,26 @@ def display_chat(connection_queue : multiprocessing.Queue):
             continue
 
         data = connection_queue.get()
-        if (data['MESSAGE'] == None):
-            break
+        for key in data.keys():
+            if (key == 'MESSAGE'):
+                if (data['MESSAGE'] == None):
+                    running = False
+                    break
+                message_text = data['MESSAGE'][0]
+                author = data['MESSAGE'][1]
+                if (message_text == 'CLEAR'):
+                    chat_window.clear_chat()
+                    continue
+                
+                chat_window.add_message(message_text, author)
+                continue
 
-        message_text = data['MESSAGE'][0]
-        author = data['MESSAGE'][1]
-        if (message_text == 'CLEAR'):
-            chat_window.clear_chat()
-            continue
-
-        chat_window.add_message(message_text, author)
+            if (key == 'TIMER'):
+                if (data[key] == 'SET'):
+                    chat_window.set_timer()
+                elif (data[key] == 'STOP'):
+                    chat_window.stop_timer()
+                continue
 
     chat_window.close()
 

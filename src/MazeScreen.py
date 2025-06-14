@@ -1,4 +1,4 @@
-from Colors import Colors
+from Colors import Colors, Tints
 from Screen import Screen
 import pygame
 import textwrap
@@ -160,25 +160,45 @@ class MazeScreen(Screen):
                     self._cell_size - self.CELL_BORDER * 2,
                     self._cell_size - self.CELL_BORDER * 2)
 
-                # Selecting cell's color
-                cell_color = Colors.BLACK.value
+                # Selecting cell's colors
+                character_colors = self.PERSONALITY_COLORS['You']
+
+                # The first layer of players' render
+                fill_color = Colors.BLACK.value
+                # The second layer of players' render
+                border_color = Colors.BLACK.value
+                # The thickness of the second layer
+                thickness = self.CELL_BORDER * 2
                 # If cell is declared as wall,
                 if self.maze[0][y][x] == 1:
-                    cell_color = Colors.WHITE.value
+                    fill_color = Colors.WHITE.value
+                    border_color = Colors.WHITE.value
                 # or if it lays on opponent's coordinates and the opponent is visible,
                 if self.opponent.currentPosition == [x, y] and (not self.opponent.isHidden):
-                    cell_color = Colors.GREY.value
+                    fill_color = Tints.GREY.value
+                    border_color = Colors.GREY.value
+                    thickness = self.CELL_BORDER * 3
                 # or if it lays on player's coordinates and the player is visible,
                 # * Note: the player has a higher "drawing priority" in this case
                 if self.player.currentPosition == [x, y] and (not self.player.isHidden):
-                    cell_color = self.PERSONALITY_COLORS.get(self.player.name,
-                                                             Colors.LIMEGREEN.value)
+                    character_colors = self.PERSONALITY_COLORS.get(self.player.name,
+                                                                   character_colors)
+                    fill_color = character_colors[0]
+                    border_color = character_colors[1]
+                    thickness = self.CELL_BORDER * 3
                 # or if it lays on the finish point
                 if self.maze[2] == [x, y]:                      
-                    cell_color = Colors.RED.value
-
+                    border_color = Colors.RED.value
+                    # Setting the default finish fill color
+                    if (fill_color in [Colors.BLACK.value, Colors.WHITE.value]):
+                        fill_color = Tints.RED.value
+                    # or a characters' specific one
+                    elif (fill_color == character_colors[0]):
+                        fill_color = character_colors[1]
+                
                 # and finally drawing the cell
-                pygame.draw.rect(self._window, cell_color, cell_rect)
+                pygame.draw.rect(self._window, fill_color, cell_rect)
+                pygame.draw.rect(self._window, border_color, cell_rect, thickness)
 
     def _draw_debuffs_box(self, player_index : int):
         """
@@ -281,7 +301,7 @@ class MazeScreen(Screen):
 
         # Choosing text's color based on specified author
         color = self.PERSONALITY_COLORS.get(self.player.name,
-                                            self.DEFAULT_TEXT_COLOR)
+                                            [self.DEFAULT_TEXT_COLOR])[0]
         # Drawing the hints' rect
         pygame.draw.rect(self._window,
                          color,
