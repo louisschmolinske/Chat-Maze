@@ -1,12 +1,12 @@
 {
     "CHAT": [
         [
-            "Das ist dein Chatfenster, wo du mit deiner Figur interagieren kannst. Hier werden sowohl deine als auch die Nachrichten der Figur angezeigt, sowie weitere Systemnachrichten.",
+            "Das ist dein Chatfenster, hier kannst du mit deiner Figur interagieren. Es werden sowohl deine als auch die Nachrichten der Figur angezeigt, sowie weitere Systemnachrichten.",
             [-1, -1],
             -1
         ],
         [
-            "Deine Nachrichten kommen immer auf der rechten Seite vor.",
+            "Deine Nachrichten sind immer auf der rechten Seite.",
             [350, 200],
             30
         ],
@@ -18,14 +18,14 @@
     ],
     "MOVES": [
         [
-            "Alle Figuren bewegen sich gleich: Du sagst die Richtung und sie laufen in dieser soweit möglich.|Aber ACHTUNG: du darfst maximal eine solche Anweisung pro Nachricht schreiben!",
+            "Alle Figuren bewegen sich gleich: Du sagst die Richtung und sie laufen soweit wie möglich in jene Richtung.|Aber ACHTUNG: du darfst maximal eine solche Anweisung pro Nachricht schreiben!",
             [-1, 175],
             -1
         ]
     ],
     "CHARS": [
         [
-            "Es gibt 6 unterschiedlichen Charaktere, die jeweils auf eigene besondere Weise angesprochen werden wollen.|Deine Herausforderung ist diese Ansprachen selber zu entdecken.",
+            "Es gibt 6 unterschiedlichen Charaktere, die jeweils auf eigene besondere Art und Weise angesprochen werden möchten.|Deine Aufgabe ist es herrauszufinden wie.",
             [-1, -1],
             30
         ],
@@ -37,7 +37,7 @@
     ],
     "MAZE": [
         [
-            "Die zeitlich begrenzte Strafen werden ab und zu auf dem 2. Bildschirm gezeigt. Nach jeder Strafe bekommst du auch einen Hinweis zur Ansprache von deiner Figur.|Du kannst auch \"/help\" schreiben, um mehr Informationen zu deinem Charakter zu bekommen.",
+            "Die zeitlich begrenzte Strafen werden ab und zu auf dem 2. Bildschirm gezeigt. Nach jeder Strafe bekommst du auch einen Hinweis wie du deine Figur besser ansprechen kannst.|Du kannst auch \"/help\" schreiben, um mehr Informationen zu deiner Figur zu bekommen.",
             [-1, -1],
             -1
         ],
@@ -49,7 +49,7 @@
     ],
     "END": [
         [
-            "Du bist nun startklar!|Fall du noch Hilfe brauchst, tippe \"/commands\", um die Liste von verwendbaren Comanden anzuschauen. Viel Spaß >-0",
+            "Du bist nun startklar!|Fall du noch Hilfe brauchst, tippe \"/commands\", um die Liste von verwendbaren Commands zu bekommen. Viel Spaß >-0",
             [-1, -1],
             -1
         ]

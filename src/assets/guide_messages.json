@@ -7,11 +7,11 @@
     ],
     "CHAT_3" : [
         [
-            "Hier ist eine Nachricht von deiner Figur. Jede hat eigene Farbe (~ UwU)~",
+            "Hier ist eine Nachricht von deiner Figur. Jede Figur hat ihre eigene Farbe (~ UwU)~",
             "Player"
         ],
         [
-            "Und das ist eine Systemnachricht :) So werden angelegte Strafen gemeldet.",
+            "Und das ist eine Systemnachricht :) So wirst du über verhängte Strafen informiert.",
             "System"
         ]
     ],
@@ -21,21 +21,21 @@
             "You"
         ],
         [
-            "Oke, wie du sagst. Ich laufe soweit, bis ich eine Wand treffe.",
+            "Oke, wie du möchtest. Ich laufe soweit, bis ich eine Wand treffe.",
             "Player"
         ]
     ],
     "CHARS_1": [
         [
-            "Ich würde Sie bitten, einen passenden Vokabular zu verwenden.",
-            "Prinz Reginald"
+            "Gestattet mir die höfliche Bitte, dass Ihr bei Eurer Wortwahl die angemessene Würde und Finesse walten lasst, welche diesem erlesenen Gespräch gebührt.",
+            "Hochachtungsvoll Prinz Reginald"
         ],
         [
-            "Du *********, halt **********! Ich hab echt kein Bock, dein Murmeln zu hören!",
+            "Du *********, halt **********! Ich hab echt keinen Bock mehr, dein gemurmel zu ertragen!",
             "Clyde"
         ],
         [
-            "Was ist rechts und links? Ich verstehe dich nicht wirklich.",
+            "Was ist ein rechts? Links? Das verstehe ich nicht.",
             "Sophia"
         ]
     ],
@@ -45,7 +45,7 @@
             "You"
         ],
         [
-            "Ich muss Ihnen leider mitteilen, dass Ihre Sprache sich recht arrogant klingt. Ich bitte Sie, respektvoll mit Ihren Kommilitonen zu sprechen.",
+            "Mit großem Bedauern sehe ich mich genötigt, Euch kundzutun, dass Eure Ausdrucksweise den Anschein unerträglicher Arroganz erweckt. Ich erwarte von Euch, den gebührenden Respekt gegenüber Eurem geschätztem Prinzen walten zu lassen.",
             "Prinz Reginald"
         ],
         [
@@ -55,7 +55,7 @@
     ],
     "MAZE_2" : [
         [
-            "Ich muss unbedingt von diesem Ort raus. Vielleicht gibt es irgendwo einen Ausgang?",
+            "Ich muss unbedingt weg von diesem Ort. Vielleicht gibt es irgendwo einen Ausgang?",
             "Player"
         ]
     ]
