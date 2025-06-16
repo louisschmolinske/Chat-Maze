@@ -718,6 +718,7 @@ class Game():
             'CHARACTER': random.choice(characters['EASY']),
             'GUIDE': True
         }
+        self.ai_opponent_enabled = False
 
         # Asking for the newbies' preset
         request_message = ['Hi, spielst du Chat Maze zum ersten Mal?|' \
