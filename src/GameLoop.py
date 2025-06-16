@@ -101,7 +101,7 @@ class Game():
 
     def __init__(self, maze_data_queue : queue,
                  opponent_chat_queue : queue):
-        self.chat_window = ChatScreen(1)
+        self.chat_window = ChatScreen(monitor_number= 1)
 
         self.startTime = -1
         

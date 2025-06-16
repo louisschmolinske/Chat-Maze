@@ -47,7 +47,7 @@ class Screen():
         pygame.key.set_repeat(250, 50)
         
         # Adapting UI parameters to selected main screen's resolution
-        # * Note: -1 is reserved for test-resolution
+        # * Note: 0 is reserved for test-resolution
         self._resize_ui(monitor_number)
 
         self._res_x = self._window.get_width()
@@ -78,17 +78,19 @@ class Screen():
             (0 by default)
         """
 
-        # * Setting the test resolution if specified
-        if (monitor_number == -1):
-            res_x, res_y = self.TEST_RES
-            monitor_number = 0
-        else:
+        # * Setting the test resolution and enabling top bar by default
+        res_x, res_y = self.TEST_RES
+        flags = 0
+
+        # If monitor number is specified
+        if (monitor_number > 0):
             # Getting sizes of all connected screens
             display_sizes = pygame.display.get_desktop_sizes()
+            flags = pygame.NOFRAME
             
             # and choosing the right screen based on it's number and the number of connected ones
-            if len(display_sizes) >= monitor_number + 1:
-                res_x , res_y = display_sizes[monitor_number]
+            if (len(display_sizes) > monitor_number):
+                res_x , res_y = display_sizes[monitor_number - 1]
             else:
                 res_x , res_y = display_sizes[0]
                 monitor_number = 0
@@ -97,7 +99,7 @@ class Screen():
         # * Pass pygame.NOFRAME for flags to hide window's closing x
         self._window = pygame.display.set_mode(
             size= [res_x, res_y],
-            flags= pygame.NOFRAME,
+            flags= flags,
             display= monitor_number)
         
     def add_note(self, note_id : str,
