@@ -327,7 +327,7 @@ class ChatScreen(Screen):
 
     def _save_user_input(self):
         # If there's no input, do nothing :)
-        if (self.user_text == self.INPUT_CURSOR):
+        if (self.user_text.strip() == self.INPUT_CURSOR):
             return
 
         # Removing the cursor and
