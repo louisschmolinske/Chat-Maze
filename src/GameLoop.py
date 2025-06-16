@@ -194,14 +194,13 @@ class Game():
             # * Note: '/' commands are passed even with locked input
             player_input = self.__get_user_input()
             if (player_input != ""):
+                # Displaying it
+                print(f'[Interaction]\nPlayer: {player_input}')
                 # Exclude printing shortcuts after finishing
                 if (not self._gameHandler.isGameOver):
                     self.chat_window.add_message(player_input, 'You')
                 # Trying to execute it
                 is_command = self._commandHandler.execute(player_input)
-                # Displaying it
-                print(f"[{'Command' if is_command else 'Interaction'}]\n' \
-                      'Player: {player_input}")
                 
                 if (not is_command):
                     # Just to be sure typos won't be passed to ChatGPT
