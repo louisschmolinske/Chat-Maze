@@ -139,7 +139,8 @@ class ChatScreen(Screen):
                 # to avoid adding the key straight to the input
                 continue
             
-            is_ctrl_hold = pygame.key.get_mods() == 4160
+            # * Note: <Ctrl> gets different code on different machines / keyboards
+            is_ctrl_hold = pygame.key.get_mods() in [64, 4160]
             # Excluding adding raw mod keys to the input
             if (key in self.MOD_KEYS):
                 continue
