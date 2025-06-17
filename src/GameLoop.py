@@ -204,7 +204,7 @@ class Game():
                 
                 if (not is_command):
                     # Just to be sure typos won't be passed to ChatGPT
-                    if (self._player_moving_thread.is_alive()):
+                    if (self._player_moving_thread.is_alive() or player_input[0] == '/'):
                         self.chat_window.add_message('Haha, sehr schlau von dir ( >_0)|' \
                                                      'aber diesen Befehl gibt\'s nicht.',
                                                      'System')
@@ -580,6 +580,7 @@ class Game():
         self._gameOver_event.set()
 
         self.__stop_movement_threads()
+        self.chat_window.remove_notes()
         self.chat_window.set_input_lock(False)
 
         self.__clear_queues()
@@ -635,6 +636,7 @@ class Game():
         self._maze_solution = self.maze[3].copy()
         self.opponent_chat_queue.put({'MESSAGE': ['CLEAR', 'System']})
 
+        self.chat_window.remove_notes()
         self.chat_window.update()
 
         self.opponent.set_position([-1, -1])
