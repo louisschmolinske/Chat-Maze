@@ -911,18 +911,14 @@ class Game():
             is_guide_required (bool): A flag to show the tutorial.
         """
 
-        # Showing session's info to the user
-        self.chat_window.add_message(f'Lade das Maze: ' \
-                                     f'{self._gameHandler._startMazePreset}',
-                                     'System')
-        self.chat_window.update()
-        time.sleep(2)
-        self.chat_window.add_message(f'In dieser Runde spielst du mit: ' \
-                                     f'{self.player.name}',
-                                     'System')
-        self.chat_window.update()
-        time.sleep(3)
+        # Preventing any user input to be added to chat
+        self.chat_window.set_input_lock(True)
 
+        # Building session's info strings
+        maze_info = f'Lade das Maze: ' \
+                    f'{self._gameHandler._startMazePreset}'
+        player_info = f'In dieser Runde spielst du mit: ' \
+                      f'{self.player.name}'
         # Why not (。・ω・。)
         good_luck_message = 'Viel Spaß!'
         if (self._gameHandler._difficulty == 'HARD'):
@@ -930,9 +926,33 @@ class Game():
         if (self._gameHandler._startMazePreset == 'maze_3.3.0'):
             good_luck_message = '[ ]'
 
-        self.chat_window.add_message(good_luck_message, 'System')
-        self.chat_window.update()
-        time.sleep(2)
+        # Packing messages and setting a timer to delay each one
+        info_messages = [maze_info, player_info, good_luck_message]
+        notifier = threading.Timer(0, None)
+
+        is_informing = True
+        # This will stop the informing loop
+        def stop_informing():
+            # * Note: nonlocal = reference a global variable
+            # * while global = create a global variable
+            nonlocal is_informing
+            is_informing = False
+        # Showing info messages with some delay w/o interrupting inputs
+        while (is_informing):
+            self.chat_window.update()
+
+            if (notifier.is_alive()):
+                continue
+
+            if (len(info_messages) == 0):
+                notifier = threading.Timer(interval= 2, function= stop_informing)
+                notifier.start()
+
+                continue
+
+            notifier = threading.Timer(interval= 2, function= self.chat_window.add_message,
+                                    kwargs= {'message_text': info_messages.pop(0), 'author': 'System'})
+            notifier.start()
 
         # Starting timers on both chat screens
         self.opponent_chat_queue.put({'TIMER': 'SET'})
@@ -958,6 +978,9 @@ class Game():
             # otherwise showing the default start message
             self._commandHandler.is_guide_required = False
             self._commandHandler.execute('__/start')
+
+        # Unblocking inputs again
+        self.chat_window.set_input_lock(False)
 
 
     def __get_chatgpt_response(self, chatgpt, prompt, input_queue, output_queue):
