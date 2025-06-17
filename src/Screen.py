@@ -87,13 +87,15 @@ class Screen():
             # Getting sizes of all connected screens
             display_sizes = pygame.display.get_desktop_sizes()
             flags = pygame.NOFRAME
+            # and index of the given one based on its number
+            monitor_number -= 1
             
-            # and choosing the right screen based on it's number and the number of connected ones
-            if (len(display_sizes) > monitor_number):
-                res_x , res_y = display_sizes[monitor_number - 1]
-            else:
-                res_x , res_y = display_sizes[0]
+            # If monitor's index is out of range (too big), choose the first monitor
+            if (len(display_sizes)- 1 < monitor_number):
                 monitor_number = 0
+            
+            # Setting the target resolution
+            res_x , res_y = display_sizes[monitor_number]
 
         # Setting pygame display
         # * Pass pygame.NOFRAME for flags to hide window's closing x
