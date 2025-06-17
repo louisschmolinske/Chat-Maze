@@ -168,7 +168,7 @@ class ChatScreen(Screen):
                 if (not self._is_input_blocked or self.user_text[0] == '/'):
                     self._save_user_input()
                 else:
-                    self.add_message('Warte doch bis deine Figur anhält (-_-)',
+                    self.add_message('Warte doch bis der Vorgang zu Ende ist.|(-_-)',
                                      'System')
                 continue
             if (key == pygame.K_BACKSPACE):

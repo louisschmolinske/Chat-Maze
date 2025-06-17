@@ -924,7 +924,7 @@ class Game():
         # Why not (。・ω・。)
         good_luck_message = 'Viel Spaß!'
         if (self._gameHandler._difficulty == 'HARD'):
-            good_luck_message = 'Viel Erfolg.'
+            good_luck_message = 'Viel Erfolg >:3'
         if (self._gameHandler._startMazePreset == 'maze_3.3.0'):
             good_luck_message = '[ ]'
 
