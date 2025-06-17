@@ -25,9 +25,9 @@ class ChatScreen(Screen):
     # The thickness of horizontal border
     BORDER_OFFSET = 40
 
-    def __init__(self, monitor_number : int = 0):
+    def __init__(self, caption = 'Chat_Leap: Chat', monitor_number : int = 0):
         # Initializing pygame
-        super().__init__(caption= 'Chat_Leap: Chat', monitor_number= monitor_number)
+        super().__init__(caption, monitor_number= monitor_number)
 
         # Maximal amount of chars in a single message
         self.MAX_MESSAGE_LENGTH = round(((self._res_x - self.BORDER_OFFSET * 2) * (2 / 3)) / self.CHAR_WIDTH)
@@ -139,7 +139,8 @@ class ChatScreen(Screen):
                 # to avoid adding the key straight to the input
                 continue
             
-            is_ctrl_hold = pygame.key.get_mods() == 4160
+            # * Note: <Ctrl> gets different code on different machines / keyboards
+            is_ctrl_hold = pygame.key.get_mods() in [64, 4160]
             # Excluding adding raw mod keys to the input
             if (key in self.MOD_KEYS):
                 continue
@@ -167,7 +168,7 @@ class ChatScreen(Screen):
                 if (not self._is_input_blocked or self.user_text[0] == '/'):
                     self._save_user_input()
                 else:
-                    self.add_message('Warte doch bis deine Figur anhält (-_-)',
+                    self.add_message('Warte doch bis der Vorgang zu Ende ist.|(-_-)',
                                      'System')
                 continue
             if (key == pygame.K_BACKSPACE):
@@ -327,7 +328,7 @@ class ChatScreen(Screen):
 
     def _save_user_input(self):
         # If there's no input, do nothing :)
-        if (self.user_text == self.INPUT_CURSOR):
+        if (self.user_text.strip() == self.INPUT_CURSOR):
             return
 
         # Removing the cursor and

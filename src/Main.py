@@ -14,7 +14,7 @@ def display_chat(connection_queue : multiprocessing.Queue):
 
     from ChatScreen import ChatScreen
 
-    chat_window = ChatScreen(2)
+    chat_window = ChatScreen(caption= 'Chat_Leap: AI', monitor_number= 2)
 
     running = True
     while (running):
@@ -61,7 +61,7 @@ def display_maze(maze_data_queue : multiprocessing.Queue):
 
     from MazeScreen import MazeScreen
 
-    maze_window = MazeScreen(3)#(1)#(4)
+    maze_window = MazeScreen(monitor_number= 3)
 
     running = True
     while (running):
