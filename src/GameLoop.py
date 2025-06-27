@@ -105,6 +105,9 @@ class Game():
         
         # Logging 
         self.logger = log.getLogger("ChatMaze.Main.GameLoop.Game")
+        self.player_tokens = 0
+        self.ai_opponent_tokens = 0
+        
         self.total_session_tokens = 0
         
         self.chat_window = ChatScreen(monitor_number= 1)
@@ -228,7 +231,7 @@ class Game():
 
                 chatGPT_content = data.get("content")
                 role = data.get("role")
-                self.total_session_tokens += data.get("tokens", 0)
+                self.player_tokens += data.get("tokens", 0)
                 
                 if role != "Error":
                     role = self.prompt[0]
@@ -293,6 +296,7 @@ class Game():
             # Showing it's content on the second chat screen
             chatGPT_content = data.get("content")
             role = data.get("role")
+            self.ai_opponent_tokens += data.get("tokens", 0)
             
             message_dict = {"MESSAGE": [chatGPT_content, self.prompt[0]]}
             if (role == "Error"):
@@ -331,17 +335,21 @@ class Game():
             None : Doesn't return any value.
         """
         
-        self.logger.debug('Total tokens used: %d', self.total_session_tokens)
-        self.logger.info('ChatMaze closed\n---------------------------------------------------------------------------------------------------')
-        
-        
         if self._idleTimer.is_alive():
             self.__stop_idle()
 
         self._gameOver_event.set()
+        
         if(self._player_response_thread != None):
             self._player_response_thread.join()
+            
         self.__stop_ai_input_output()
+        
+        self.total_session_tokens = self.player_tokens + self.ai_opponent_tokens
+        
+        self.logger.debug('Total tokens used: %d', self.total_session_tokens)
+        self.logger.info('ChatMaze closed\n---------------------------------------------------------------------------------------------------')
+
 
         self.opponent_chat_queue.put({'MESSAGE': None})
         self.chat_window.close()
@@ -354,7 +362,9 @@ class Game():
             'NOTE': None
         }
         self._maze_window_queue.put(data_dict)
-
+        
+        
+       
 
     def __get_user_input(self):
         """
