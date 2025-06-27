@@ -74,10 +74,7 @@ class ChatGPT():
         self._file_user_input = Path(__file__).parent / "user_input.wav"
         self._file_user_input.resolve()
         
-        self.logger = log.getLogger("ChatMaze.Main.ChatGPT")
-        
-        self.logger.info('--------------------  New Game  --------------------')
-        
+        self.logger = log.getLogger("ChatMaze.Main.GameLoop.ChatGPT")
 
         if not self._file_tts_out.exists():
             self._file_tts_out.touch()

@@ -9,6 +9,7 @@ import openai
 import queue, threading
 import random
 import time
+import logging as log
 
 ###################################################################################################
 #The ChatGPT_Controller expects the json file to be in the same directory as ChatGPT_Controller.py
@@ -101,6 +102,9 @@ class Game():
 
     def __init__(self, maze_data_queue : queue,
                  opponent_chat_queue : queue):
+        
+        self.logger = log.getLogger("ChatMaze.Main.GameLoop.Game")
+        
         self.chat_window = ChatScreen(monitor_number= 1)
 
         self.startTime = -1
@@ -175,6 +179,9 @@ class Game():
         Returns:
             None : Doesn't return any value.
         """
+        
+        self.logger.info('ChatMaze started')
+        
         # # content, if last move was successful
         # last_chara_reply = ["", False]
         # self._ai_context_queue.put(last_chara_reply)
@@ -259,6 +266,8 @@ class Game():
         Processes AI-opponent's ChatGPT client's answers according to game rules
         and passes them as context for further AI-inputs.
         """
+        
+        self.logger.info('AI-opponent started')
 
         move_options = {"[0, -1]": "up", "[0, 1]": "down", "[-1, 0]": "left", "[1, 0]": "right", "[0, 0]": "weird", "[-1, -1]": "deny"}
         
@@ -318,6 +327,10 @@ class Game():
         Returns:
             None : Doesn't return any value.
         """
+        
+        self.logger.info('ChatMaze closed\n---------------------------------------------------------------------------------------------------')
+        
+        
         if self._idleTimer.is_alive():
             self.__stop_idle()
 
@@ -575,6 +588,7 @@ class Game():
         Returns:
             None : Doesn't return any value.
         """
+        
         self.__stop_idle()
 
         self._gameOver_event.set()
@@ -617,6 +631,9 @@ class Game():
         Returns:
             None : Doesn't return any value.
         """
+        
+        self.logger.info('--------------------  Restarted maze  --------------------')
+        
         self.__stop_idle()
         self._gameOver_event.set()
 
@@ -804,6 +821,7 @@ class Game():
 
         return options
 
+
     def __get_user_choice(self, request_message : list[str],
                           choices : dict[str : any] = None,
                           translate : callable = None,
@@ -888,6 +906,9 @@ class Game():
             maze (str): The chosen maze.
             character (str): The name of the chosen character.
         """
+        
+        self.logger.info('--------------------  New Game  --------------------')
+        self.logger.info(f'Setting up session with difficulty: {difficulty}, maze: {maze}, character: {character}')
 
         # Stopping idle animation
         self.__stop_idle()

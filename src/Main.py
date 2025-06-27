@@ -140,7 +140,7 @@ if __name__ == "__main__":
     
     setup_logger()
     
-    main_logger = log.getLogger("ChatMaze.Main")
+    logger = log.getLogger("ChatMaze.Main")
     
     maze_data_queue = multiprocessing.Queue()
     maze_window_process = multiprocessing.Process(
@@ -161,12 +161,9 @@ if __name__ == "__main__":
 
     game = Game(maze_data_queue, opponent_chat_queue)
     
-    main_logger.info('ChatMaze started')
+    
     game.run()
-    
-    
 
-    main_logger.info('ChatMaze closed')
     game.close()
     
 
