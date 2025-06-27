@@ -103,7 +103,9 @@ class Game():
     def __init__(self, maze_data_queue : queue,
                  opponent_chat_queue : queue):
         
+        # Logging 
         self.logger = log.getLogger("ChatMaze.Main.GameLoop.Game")
+        self.total_session_tokens = 0
         
         self.chat_window = ChatScreen(monitor_number= 1)
 
@@ -226,6 +228,7 @@ class Game():
 
                 chatGPT_content = data.get("content")
                 role = data.get("role")
+                self.total_session_tokens += data.get("tokens", 0)
                 
                 if role != "Error":
                     role = self.prompt[0]
@@ -328,6 +331,7 @@ class Game():
             None : Doesn't return any value.
         """
         
+        self.logger.debug('Total tokens used: %d', self.total_session_tokens)
         self.logger.info('ChatMaze closed\n---------------------------------------------------------------------------------------------------')
         
         
@@ -1041,6 +1045,7 @@ class Game():
         data = {
             "content": "",
             "role": "GPT-4o",
+            "tokens": 0,
             "mVector": [0, 0]
         }
 
@@ -1050,7 +1055,7 @@ class Game():
             try:      
                 msg = input_queue.get(False)
                 #chatGPT call
-                data["mVector"], data["content"] = movmentChatGPT.get_vector(msg, temperatur, prompt)
+                data["mVector"], data["content"], data['tokens'] = movmentChatGPT.get_vector(msg, temperatur, prompt)
                 
                 if (self.audio_mode):
                     name = self.prompt[0]

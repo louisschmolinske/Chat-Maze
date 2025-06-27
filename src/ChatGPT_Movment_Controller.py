@@ -81,6 +81,7 @@ class chatgpt_movment():
         # Extract the content of the response
         # For reference, see the OpenAI API documentation: https://platform.openai.com/docs/guides/chat-completions/response-format
         content = chat_response.choices[0].message.content
+        tokens = chat_response.usage.total_tokens
         
         self.chatgpt.set_history("assistant", content)
         
@@ -96,4 +97,4 @@ class chatgpt_movment():
         else:
             move_vector = self.move_options["deny"]
             
-        return move_vector, text[1]
+        return move_vector, text[1], tokens
