@@ -113,6 +113,7 @@ def display_maze(maze_data_queue : multiprocessing.Queue):
 
 
 def setup_logger():
+    
     logging_dir = Path(__file__).parent / "logs"
     
     os.makedirs(logging_dir, exist_ok=True)
@@ -139,7 +140,7 @@ if __name__ == "__main__":
     
     setup_logger()
     
-    main_logger = log.getLogger(__name__)
+    main_logger = log.getLogger("ChatMaze.Main")
     
     maze_data_queue = multiprocessing.Queue()
     maze_window_process = multiprocessing.Process(

@@ -74,9 +74,10 @@ class ChatGPT():
         self._file_user_input = Path(__file__).parent / "user_input.wav"
         self._file_user_input.resolve()
         
-        self.logger = log.getLogger("API")
+        self.logger = log.getLogger("ChatMaze.Main.ChatGPT")
         
         self.logger.info('--------------------  New Game  --------------------')
+        
 
         if not self._file_tts_out.exists():
             self._file_tts_out.touch()
@@ -124,7 +125,7 @@ class ChatGPT():
             answer = textResponse.choices[0].message.content
             model = textResponse.model
             
-            self.logger.debug('Request: %s\n        Answer: %s\n        Model: %s\n     Tokens: %s', text, answer, model, total_tokens)
+            self.logger.debug('\n        Request: %s\n        Answer: %s\n        Model: %s\n        Tokens: %s', text, answer, model, total_tokens)
             
             return textResponse
         except (openai.APIConnectionError or openai.InternalServerError or openai.UnprocessableEntityError) as e:
