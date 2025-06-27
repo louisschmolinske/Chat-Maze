@@ -3,6 +3,7 @@ import sounddevice as sd
 from pathlib import Path
 from scipy.io.wavfile import write as wavWrite
 from functools import partial
+import logging as log
 
 class ChatGPT():
     """
@@ -72,6 +73,10 @@ class ChatGPT():
         
         self._file_user_input = Path(__file__).parent / "user_input.wav"
         self._file_user_input.resolve()
+        
+        self.logger = log.getLogger("API")
+        
+        self.logger.info('--------------------  New Game  --------------------')
 
         if not self._file_tts_out.exists():
             self._file_tts_out.touch()
@@ -105,6 +110,8 @@ class ChatGPT():
         
         message = self.__construct_message(text, sys_prompt)
         
+        
+        
         #try api call, return response object 
         try:
             textResponse = self.client.chat.completions.create(
@@ -113,6 +120,11 @@ class ChatGPT():
                 temperature=temperature
             ) 
             
+            total_tokens = textResponse.usage.total_tokens
+            answer = textResponse.choices[0].message.content
+            model = textResponse.model
+            
+            self.logger.debug('Request: %s\n        Answer: %s\n        Model: %s\n     Tokens: %s', text, answer, model, total_tokens)
             
             return textResponse
         except (openai.APIConnectionError or openai.InternalServerError or openai.UnprocessableEntityError) as e:
@@ -121,8 +133,9 @@ class ChatGPT():
             ttt_partial = partial(self.text_to_text, text, sys_prompt, temperature, model, _retry=True)
             return ChatGPT.__error_handling(ttt_partial)
         except openai.APIError as e:
-            print("Text to text Api call failed!")
-            print(e)
+            
+            self.logger.error('Text to text Api call failed:\n%s', e)
+
             raise e              
         
     
@@ -165,8 +178,9 @@ class ChatGPT():
             tts_partial = partial(self.text_to_audio, text, voice, model, _retry=True)
             ChatGPT.__error_handling(tts_partial)
         except openai.APIError as e:
-            print("Text to Audio Api call failed!")
-            print(e)
+            
+            self.logger.error('Text to Audio Api call failed:\n%s', e)
+
             raise e
         
         self._write_audio_to_file(audioResponse)
@@ -249,8 +263,9 @@ class ChatGPT():
             stt_partial = partial(self.audio_to_text, prompt, model, _retry=True)
             return ChatGPT.__error_handling(stt_partial)  
         except openai.APIError as e:
-            print("Audio to text Api call failed!")
-            print(e)
+            
+            self.logger.error('Audio to text Api call failed:\n%s', e)
+
             raise e        
     
     
