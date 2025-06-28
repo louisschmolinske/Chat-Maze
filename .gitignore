@@ -1,3 +1,8 @@
+# logging
+logs/
+**/*.log
+
+
 **/*.pyc
 **/*.mp3
 **/*.wav

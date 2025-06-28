@@ -1,5 +1,10 @@
 from GameLoop import Game
+
+from pathlib import Path
 import multiprocessing
+import logging as log 
+import os, datetime
+
 
 def display_chat(connection_queue : multiprocessing.Queue):
     """
@@ -49,6 +54,7 @@ def display_chat(connection_queue : multiprocessing.Queue):
                 continue
 
     chat_window.close()
+
 
 def display_maze(maze_data_queue : multiprocessing.Queue):
     """
@@ -105,7 +111,37 @@ def display_maze(maze_data_queue : multiprocessing.Queue):
     
     maze_window.close()
 
+
+def setup_logger():
+    
+    logging_dir = Path(__file__).parent / "logs"
+    
+    os.makedirs(logging_dir, exist_ok=True)
+    
+    date = datetime.date.today().strftime('%Y_%m_%d')
+    
+    log_file_name = "chatmaze_" + date +".log"
+    
+    log_file_path = logging_dir / log_file_name
+    
+    logger = log.getLogger("ChatMaze")
+    logger.setLevel(log.DEBUG)
+    
+    file_handler = log.FileHandler(filename=log_file_path, encoding='utf-8', delay=False)
+    
+    formatter = log.Formatter('%(asctime)s - %(threadName)s - %(name)s - %(levelname)s - %(message)s')
+    
+    file_handler.setFormatter(formatter)
+    
+    logger.addHandler(file_handler)
+
+
 if __name__ == "__main__":
+    
+    setup_logger()
+    
+    logger = log.getLogger("ChatMaze.Main")
+    
     maze_data_queue = multiprocessing.Queue()
     maze_window_process = multiprocessing.Process(
                             target= display_maze,
@@ -124,9 +160,12 @@ if __name__ == "__main__":
     opponent_chat_process.start()
 
     game = Game(maze_data_queue, opponent_chat_queue)
+    
+    
     game.run()
 
     game.close()
+    
 
     opponent_chat_process.join()
     opponent_chat_process.close()

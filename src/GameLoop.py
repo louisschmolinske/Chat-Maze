@@ -9,6 +9,7 @@ import openai
 import queue, threading
 import random
 import time
+import logging as log
 
 ###################################################################################################
 #The ChatGPT_Controller expects the json file to be in the same directory as ChatGPT_Controller.py
@@ -101,6 +102,14 @@ class Game():
 
     def __init__(self, maze_data_queue : queue,
                  opponent_chat_queue : queue):
+        
+        # Logging 
+        self.logger = log.getLogger("ChatMaze.Main.GameLoop.Game")
+        self.player_tokens = 0
+        self.ai_opponent_tokens = 0
+        
+        self.total_session_tokens = 0
+        
         self.chat_window = ChatScreen(monitor_number= 1)
 
         self.startTime = -1
@@ -175,6 +184,9 @@ class Game():
         Returns:
             None : Doesn't return any value.
         """
+        
+        self.logger.info('ChatMaze started')
+        
         # # content, if last move was successful
         # last_chara_reply = ["", False]
         # self._ai_context_queue.put(last_chara_reply)
@@ -219,6 +231,7 @@ class Game():
 
                 chatGPT_content = data.get("content")
                 role = data.get("role")
+                self.player_tokens += data.get("tokens", 0)
                 
                 if role != "Error":
                     role = self.prompt[0]
@@ -259,6 +272,8 @@ class Game():
         Processes AI-opponent's ChatGPT client's answers according to game rules
         and passes them as context for further AI-inputs.
         """
+        
+        self.logger.info('AI-opponent started')
 
         move_options = {"[0, -1]": "up", "[0, 1]": "down", "[-1, 0]": "left", "[1, 0]": "right", "[0, 0]": "weird", "[-1, -1]": "deny"}
         
@@ -281,6 +296,7 @@ class Game():
             # Showing it's content on the second chat screen
             chatGPT_content = data.get("content")
             role = data.get("role")
+            self.ai_opponent_tokens += data.get("tokens", 0)
             
             message_dict = {"MESSAGE": [chatGPT_content, self.prompt[0]]}
             if (role == "Error"):
@@ -318,13 +334,22 @@ class Game():
         Returns:
             None : Doesn't return any value.
         """
+        
         if self._idleTimer.is_alive():
             self.__stop_idle()
 
         self._gameOver_event.set()
+        
         if(self._player_response_thread != None):
             self._player_response_thread.join()
+            
         self.__stop_ai_input_output()
+        
+        self.total_session_tokens = self.player_tokens + self.ai_opponent_tokens
+        
+        self.logger.debug('Total tokens used: %d', self.total_session_tokens)
+        self.logger.info('ChatMaze closed\n---------------------------------------------------------------------------------------------------')
+
 
         self.opponent_chat_queue.put({'MESSAGE': None})
         self.chat_window.close()
@@ -337,7 +362,9 @@ class Game():
             'NOTE': None
         }
         self._maze_window_queue.put(data_dict)
-
+        
+        
+       
 
     def __get_user_input(self):
         """
@@ -575,6 +602,7 @@ class Game():
         Returns:
             None : Doesn't return any value.
         """
+        
         self.__stop_idle()
 
         self._gameOver_event.set()
@@ -617,6 +645,9 @@ class Game():
         Returns:
             None : Doesn't return any value.
         """
+        
+        self.logger.info('--------------------  Restarted maze  --------------------')
+        
         self.__stop_idle()
         self._gameOver_event.set()
 
@@ -804,6 +835,7 @@ class Game():
 
         return options
 
+
     def __get_user_choice(self, request_message : list[str],
                           choices : dict[str : any] = None,
                           translate : callable = None,
@@ -888,6 +920,9 @@ class Game():
             maze (str): The chosen maze.
             character (str): The name of the chosen character.
         """
+        
+        self.logger.info('--------------------  New Game  --------------------')
+        self.logger.info(f'Setting up session with difficulty: {difficulty}, maze: {maze}, character: {character}')
 
         # Stopping idle animation
         self.__stop_idle()
@@ -1020,6 +1055,7 @@ class Game():
         data = {
             "content": "",
             "role": "GPT-4o",
+            "tokens": 0,
             "mVector": [0, 0]
         }
 
@@ -1029,7 +1065,7 @@ class Game():
             try:      
                 msg = input_queue.get(False)
                 #chatGPT call
-                data["mVector"], data["content"] = movmentChatGPT.get_vector(msg, temperatur, prompt)
+                data["mVector"], data["content"], data['tokens'] = movmentChatGPT.get_vector(msg, temperatur, prompt)
                 
                 if (self.audio_mode):
                     name = self.prompt[0]
