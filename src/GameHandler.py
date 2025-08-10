@@ -84,8 +84,14 @@ class GameHandler():
             self._DEBUFF_INFOS = data
 
         self._PROMPT_LIBRARY = {}
-        # [name, promptLine, promptHints]
+        self._GENERAL_PROMPT = ""
         self.prompt = []
+        """
+        An array of current char's prompt-related variables stored as
+        - [0] - promptName : str
+        - [1] - promptLine : str
+        - [2] - promptHints : list[str]
+        """
         
         # Loading prompt library and choosing a start ChatGPT prompt
         _file_prompts = Path(__file__).parent / "assets" / "prompts.json"
@@ -93,12 +99,17 @@ class GameHandler():
         with open(file= _file_prompts, encoding= 'utf-8') as json_file:
             data = json.load(json_file)
             
+            # Constructing the basic prompt for all characters
+            for instruction in data["GENERAL"].values():
+                self._GENERAL_PROMPT += f"{instruction} "
+            self._GENERAL_PROMPT = self._GENERAL_PROMPT[:-1]
+            
+            # and removing it from loaded library since it shouldn't
+            # be seen as a left choice option
+            data.pop("GENERAL")
             self._PROMPT_LIBRARY = data
             
-            # {"Name" : "Prompt line"} pair
-            key = "TEST 1"
-            item = data["TEST"][key]
-            self.prompt = [key, item]
+            self.__set_prompt("TEST 1")
         
         # Maze generation's variables
         self._difficulty = self._DIFFICULTY["TEST"]
@@ -138,7 +149,6 @@ class GameHandler():
                 characters[difficulty].append(opponent)
         
         characters.pop("TEST")
-        characters.pop("AI_PROMPTS")
 
         return characters
     
@@ -216,11 +226,11 @@ class GameHandler():
         self.__set_maze(preset)
 
         # Setting the prompts
-        key = character
+        name = character
         if (character == None):
             keyList = list(self._PROMPT_LIBRARY[difficulty].keys())
-            key = random.choice(keyList)
-        self.__set_prompt(key)
+            name = random.choice(keyList)
+        self.__set_prompt(name)
 
         # Adjusting the player's instance
         player.change_name(self.prompt[0])
@@ -242,27 +252,37 @@ class GameHandler():
 
         print(f"[Setup]\nSetting maze preset: {self._startMazePreset}")
                     
-    def __set_prompt(self, key : str):
+    def __set_prompt(self, name : str):
         """
         Sets a ChatGPT prompt with given preset.
 
         Args:
-            key (str): The name of the prompt (e.g. "Larry")
+            name (str): The name of the prompt (e.g. "Larry")
         """
         
+        # Searching for the given prompt name
         for difficulty in self._PROMPT_LIBRARY:
-            if (not key in self._PROMPT_LIBRARY[difficulty]):
+            if (not name in self._PROMPT_LIBRARY[difficulty]):
                 continue
 
-            promptLine = self._PROMPT_LIBRARY[difficulty][key][0]
-            promptHints = self._PROMPT_LIBRARY[difficulty][key][1].copy()
+            # Getting character's specific prompt parts
+            characterInstructions = ""
+            for instruction in self._PROMPT_LIBRARY[difficulty][name].values():
+                # Skipping every non-string element
+                if (type(instruction) != str):
+                    continue
+                
+                characterInstructions += instruction
+            
+            # Constructing the prompt and copying the hints
+            promptLine = f"{characterInstructions} {self._GENERAL_PROMPT}"
+            promptHints = self._PROMPT_LIBRARY[difficulty][name]["HINTS"].copy()
             
             break
 
-        self.prompt = [key, promptLine, promptHints]
-        self.ai_opponent_prompt = self._PROMPT_LIBRARY["AI_PROMPTS"]["KI-Gegner-Einzeln"]
-        
-        print(f"[Setup]\nIn this round ChatGPT is {key}")
+        # Finally setting the prompt list
+        self.prompt = [name, promptLine, promptHints]
+        print(f"[Setup]\nIn this round ChatGPT is {name}")
     
     # endregion
     # region [Maze-look-ups and switching]
@@ -591,7 +611,7 @@ class GameHandler():
         # Reloading character's hints
         for diff in self._PROMPT_LIBRARY.keys():
             if (self.prompt[0] in self._PROMPT_LIBRARY[diff].keys()):
-                self.prompt[2] = self._PROMPT_LIBRARY[diff][self.prompt[0]][1].copy()
+                self.prompt[2] = self._PROMPT_LIBRARY[diff][self.prompt[0]]["HINTS"].copy()
 
         # Restarting active maze preset
         self._activeMazePreset = self._startMazePreset
