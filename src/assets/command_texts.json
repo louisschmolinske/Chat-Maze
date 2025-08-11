@@ -15,7 +15,7 @@
   "Sophia": "Sehr geehrte Damen und Herren, in diesem Diskurs werden ausschließlich Fragen ohne die Verwendung von Richtungswörtern akzeptiert. Bitte formulieren Sie Ihre Anfragen entsprechend anders. Präzision und Klarheit sind hierbei von größter Bedeutung. Ich freue mich auf Ihre intellektuellen Beiträge."
 },
   "welcome_text": "Yahoo, Willkommen im Chat Maze, dem Spiel, bei dem du einer KI-Figur helfen musst, aus einem dunklen Labyrinth rauszukommen. Klingt zwar einfach, aber jede Figur (genauso wie Menschen) kann die gleiche Anweisung unterschiedlich verstehen. Schaffst du, die nächste Figur zum Ziel zu führen?",
-  "start_text": "Cool :)|Versuch mal, jetzt deiner Figur zu sagen, in welcher Richtung sie laufen muss. Alle Figuren sehen in der Dunkelheit nur eine Zelle vor sich, sie laufen deshalb bis ans Ende der Wand.|Falls du weiterhin Hilfe brauchst, versuche es mit '/commands'.",
+  "start_text": "Cool :)|Versuch mal, jetzt deiner Figur zu sagen, in welcher Richtung auf der Karte sie laufen muss. Alle Figuren sehen in der Dunkelheit nur eine Zelle vor sich, sie laufen deshalb bis zur nächsten Wand vor sich.|Falls du weiterhin Hilfe brauchst, versuche es mit '/commands'.",
   "end_text_win": "Glückwunsch!\\OwO/ Du hast es geschafft!|Du kannst sicher ein anderes Labyrinth versuchen oder dieses nochmal bestehen.",
   "end_text_lost": "Das Spiel ist vorbei! (T_T) Du hast alles versucht, aber diesmal war die KI einen Schritt voraus. Glaubst du, dass du es beim nächsten Mal schaffst? Du kannst dieses Level nochmal versuchen oder andere Labyrinthe ausprobieren."
 }
